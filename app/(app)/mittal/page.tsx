@@ -1,0 +1,290 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { useApiData } from "@/lib/hooks";
+import { dayLabel, inr } from "@/lib/mis";
+import BarList from "@/components/BarList";
+import LineChart from "@/components/LineChart";
+import { Badge, Button, Card, EmptyState, PageHeader, Skeleton, StatCard } from "@/components/ui";
+
+type Order = {
+  dateISO: string;
+  employee: string;
+  customer: string;
+  description: string;
+  customerType: string;
+  paymentTerms: string;
+  dispatchDate: string;
+  dispatchStatus: string;
+  orderValue: number;
+  previousPending: string;
+  previousPendingPaid: boolean;
+  paymentReceived: number;
+  outstanding: number;
+  approval: string;
+  remarks: string;
+  currentStatus: string;
+};
+type Mittal = {
+  kpis: { totalOrders: number; todaysDispatch: number; todaysOrders: number; activeSalesEmployees: number };
+  months: { key: string; label: string; value: number }[];
+  employees: { employeeName: string; approvalStatus: string }[];
+  customers: string[];
+  dispatchStatuses: { status: string; count: number }[];
+  orders: Order[];
+  lastUpdated: string;
+};
+
+const PAGE = 50;
+const MONTH_COLUMNS = 6;
+const tone = (s: string) => {
+  const v = s.trim().toLowerCase();
+  if (["dispatched", "shipped", "delivered", "approved", "yes", "paid", "received"].includes(v)) return "green" as const;
+  if (["pending", "awaiting"].includes(v)) return "amber" as const;
+  if (["rejected", "no", "cancelled"].includes(v)) return "rose" as const;
+  return v ? ("blue" as const) : ("slate" as const);
+};
+const showDay = (d: string) => (/^\d{4}-\d{2}-\d{2}$/.test(d) ? dayLabel(d, { day: "2-digit", month: "short", year: "numeric" }) : d || "—");
+
+export default function MittalPage() {
+  const [forceKey, setForceKey] = useState("");
+  const { data, error, loading } = useApiData<Mittal>(`/sales/mittal${forceKey ? `?force=1&k=${forceKey}` : ""}`);
+
+  const [emp, setEmp] = useState("");
+  const [month, setMonth] = useState("");
+  const [cust, setCust] = useState("");
+  const [status, setStatus] = useState("");
+  const [page, setPage] = useState(1);
+
+  const filtered = useMemo(
+    () =>
+      (data?.orders ?? []).filter(
+        (o) =>
+          (!emp || o.employee === emp) &&
+          (!cust || o.customer === cust) &&
+          (!status || (o.dispatchStatus || "Unknown") === status) &&
+          (!month || o.dateISO.startsWith(month)),
+      ),
+    [data, emp, cust, status, month],
+  );
+
+  // every KPI follows the filters (the old tab only updated one card)
+  const k = useMemo(() => {
+    let value = 0, out = 0, paid = 0, cw = 0;
+    for (const o of filtered) {
+      value += o.orderValue;
+      out += o.outstanding;
+      paid += o.paymentReceived;
+      if (o.customer) cw += o.orderValue;
+    }
+    return { value, out, paid, cw };
+  }, [filtered]);
+
+  const byEmployee = useMemo(() => {
+    const m = new Map<string, { orders: number; value: number; out: number; paid: number; monthly: Record<string, number> }>();
+    for (const o of filtered) {
+      const e = m.get(o.employee) ?? { orders: 0, value: 0, out: 0, paid: 0, monthly: {} };
+      e.orders++;
+      e.value += o.orderValue;
+      e.out += o.outstanding;
+      e.paid += o.paymentReceived;
+      if (o.dateISO) e.monthly[o.dateISO.slice(0, 7)] = (e.monthly[o.dateISO.slice(0, 7)] ?? 0) + o.orderValue;
+      m.set(o.employee, e);
+    }
+    const order = (data?.employees ?? []).map((e) => e.employeeName);
+    return [...m.entries()].sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0]));
+  }, [filtered, data]);
+
+  const monthCols = (data?.months ?? []).slice(0, MONTH_COLUMNS);
+  const approvalOf = (name: string) => data?.employees.find((e) => e.employeeName === name)?.approvalStatus ?? "N/A";
+  const pages = Math.max(1, Math.ceil(filtered.length / PAGE));
+  const current = Math.min(page, pages);
+  const rows = filtered.slice((current - 1) * PAGE, current * PAGE);
+  const trend = [...(data?.months ?? [])].reverse().slice(-12);
+
+  const select = "rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm";
+  const resetPage = <T,>(fn: (v: T) => void) => (v: T) => {
+    fn(v);
+    setPage(1);
+  };
+
+  return (
+    <>
+      <PageHeader
+        title="Mittal sales"
+        subtitle={data ? `Live from the "pending order new" sheet · updated ${new Date(data.lastUpdated).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}` : "Orders, payments and outstanding"}
+        actions={
+          <Button onClick={() => setForceKey(String(Date.now()))} disabled={loading}>
+            {loading ? "Loading…" : "Refresh"}
+          </Button>
+        }
+      />
+
+      {error && (
+        <p role="alert" className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+          {error}
+        </p>
+      )}
+
+      {loading && !data ? (
+        <Skeleton className="h-96" />
+      ) : !data ? null : (
+        <div className="space-y-6">
+          <div className="flex flex-wrap items-center gap-2">
+            <select aria-label="Salesperson" value={emp} onChange={(e) => resetPage(setEmp)(e.target.value)} className={select}>
+              <option value="">All salespeople</option>
+              {data.employees.map((e) => (
+                <option key={e.employeeName} value={e.employeeName}>{e.employeeName}</option>
+              ))}
+            </select>
+            <select aria-label="Month" value={month} onChange={(e) => resetPage(setMonth)(e.target.value)} className={select}>
+              <option value="">All months</option>
+              {data.months.map((m) => (
+                <option key={m.key} value={m.key}>{m.label}</option>
+              ))}
+            </select>
+            <select aria-label="Customer" value={cust} onChange={(e) => resetPage(setCust)(e.target.value)} className={`${select} max-w-60`}>
+              <option value="">All customers</option>
+              {data.customers.map((c) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
+            <select aria-label="Dispatch status" value={status} onChange={(e) => resetPage(setStatus)(e.target.value)} className={select}>
+              <option value="">All statuses</option>
+              {data.dispatchStatuses.map((s) => (
+                <option key={s.status} value={s.status}>{s.status} ({s.count})</option>
+              ))}
+            </select>
+            {(emp || month || cust || status) && (
+              <Button onClick={() => { setEmp(""); setMonth(""); setCust(""); setStatus(""); setPage(1); }}>Clear filters</Button>
+            )}
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
+            <StatCard label="Orders" value={filtered.length} />
+            <StatCard label="Order value" value={inr(k.value)} />
+            <StatCard label="Customer-wise sale" value={inr(k.cw)} sub="orders with a customer" />
+            <StatCard label="Outstanding" value={inr(k.out)} />
+            <StatCard label="Payments received" value={inr(k.paid)} />
+            <StatCard label="Dispatch today" value={data.kpis.todaysDispatch} sub={`${data.kpis.todaysOrders} order(s) placed today`} />
+          </div>
+
+          <Card title="By salesperson">
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm tabular-nums" style={{ minWidth: 640 + monthCols.length * 110 }}>
+                <thead>
+                  <tr className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500">
+                    <th className="px-4 py-2.5 font-medium">Salesperson</th>
+                    <th className="px-4 py-2.5 text-right font-medium">Orders</th>
+                    <th className="px-4 py-2.5 text-right font-medium">Total sales</th>
+                    {monthCols.map((m) => (
+                      <th key={m.key} className="px-4 py-2.5 text-right font-medium">{m.label}</th>
+                    ))}
+                    <th className="px-4 py-2.5 text-right font-medium">Outstanding</th>
+                    <th className="px-4 py-2.5 text-right font-medium">Received</th>
+                    <th className="px-4 py-2.5 font-medium">Approval</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {byEmployee.map(([name, e]) => (
+                    <tr key={name}>
+                      <td className="px-4 py-2 font-medium text-slate-900">{name}</td>
+                      <td className="px-4 py-2 text-right">{e.orders}</td>
+                      <td className="px-4 py-2 text-right font-semibold">{inr(e.value)}</td>
+                      {monthCols.map((m) => (
+                        <td key={m.key} className="px-4 py-2 text-right text-slate-700">{e.monthly[m.key] ? inr(e.monthly[m.key]) : "—"}</td>
+                      ))}
+                      <td className="px-4 py-2 text-right">{inr(e.out)}</td>
+                      <td className="px-4 py-2 text-right">{inr(e.paid)}</td>
+                      <td className="px-4 py-2"><Badge tone={tone(approvalOf(name))}>{approvalOf(name)}</Badge></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+
+          <div className="grid gap-6 lg:grid-cols-2">
+            <Card title="Order value by salesperson">
+              <div className="p-4">
+                <BarList items={byEmployee.map(([n, e]) => ({ label: n, value: e.value })).sort((a, b) => b.value - a.value)} format={inr} />
+              </div>
+            </Card>
+            <Card title="Outstanding by salesperson">
+              <div className="p-4">
+                <BarList items={byEmployee.map(([n, e]) => ({ label: n, value: e.out })).sort((a, b) => b.value - a.value)} format={inr} />
+              </div>
+            </Card>
+            <Card title="Monthly order value (all salespeople)">
+              <div className="p-4">
+                {trend.length < 2 ? (
+                  <p className="text-sm text-slate-500">Not enough months yet.</p>
+                ) : (
+                  <LineChart
+                    title="Order value per month"
+                    unit="₹"
+                    labels={trend.map((m) => m.label)}
+                    series={[{ key: "all", label: "Order value", values: trend.map((m) => m.value), colorIndex: 0 }]}
+                  />
+                )}
+              </div>
+            </Card>
+            <Card title="Dispatch status">
+              <div className="p-4">
+                <BarList items={data.dispatchStatuses.map((s) => ({ label: s.status, value: s.count }))} format={(n) => `${n} orders`} />
+              </div>
+            </Card>
+          </div>
+
+          <Card title={`Orders (${filtered.length}) — newest first`}>
+            {rows.length === 0 ? (
+              <EmptyState title="No orders match these filters" />
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[1300px] text-sm">
+                  <thead>
+                    <tr className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500">
+                      {["Date", "Salesperson", "Customer", "Description", "Type", "Terms", "Dispatch", "Status", "Order value", "Prev. pending", "Received", "Approval", "Remarks", "Current status"].map((h) => (
+                        <th key={h} className="whitespace-nowrap px-3 py-2.5 font-medium">{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 align-top">
+                    {rows.map((o, i) => (
+                      <tr key={`${o.dateISO}-${o.customer}-${i}`}>
+                        <td className="whitespace-nowrap px-3 py-2">{showDay(o.dateISO)}</td>
+                        <td className="px-3 py-2">{o.employee}</td>
+                        <td className="px-3 py-2 font-medium text-slate-900">{o.customer || "—"}</td>
+                        <td className="max-w-56 px-3 py-2">{o.description || "—"}</td>
+                        <td className="px-3 py-2">{o.customerType || "—"}</td>
+                        <td className="px-3 py-2">{o.paymentTerms || "—"}</td>
+                        <td className="whitespace-nowrap px-3 py-2">{showDay(o.dispatchDate)}</td>
+                        <td className="px-3 py-2"><Badge tone={tone(o.dispatchStatus)}>{o.dispatchStatus || "N/A"}</Badge></td>
+                        <td className="px-3 py-2 text-right tabular-nums">{inr(o.orderValue)}</td>
+                        <td className="max-w-48 px-3 py-2">
+                          {o.previousPending || "—"}
+                          {o.previousPendingPaid && <span className="ml-1"><Badge tone="green">received</Badge></span>}
+                        </td>
+                        <td className="px-3 py-2 text-right tabular-nums">{inr(o.paymentReceived)}</td>
+                        <td className="px-3 py-2"><Badge tone={tone(o.approval)}>{o.approval || "N/A"}</Badge></td>
+                        <td className="max-w-56 px-3 py-2">{o.remarks || "—"}</td>
+                        <td className="px-3 py-2"><Badge tone={tone(o.currentStatus)}>{o.currentStatus || "N/A"}</Badge></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            {pages > 1 && (
+              <div className="flex items-center justify-center gap-3 border-t border-slate-100 p-3 text-sm">
+                <Button onClick={() => setPage(current - 1)} disabled={current <= 1}>Previous</Button>
+                <span className="tabular-nums text-slate-600">Page {current} of {pages}</span>
+                <Button onClick={() => setPage(current + 1)} disabled={current >= pages}>Next</Button>
+              </div>
+            )}
+          </Card>
+        </div>
+      )}
+    </>
+  );
+}

@@ -1,36 +1,80 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Oltimo CRM
 
-## Getting Started
+Staff dashboard for field operations (replaces the Apps Script MIS dashboard).
+Talks to the Express API in `../backend` and signs in with the same accounts.
 
-First, run the development server:
+## Setup
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+1. Backend (`../backend`):
+   - add the Trackolap keys to `.env` (see `.env.example`: `TRACKOLAP_API_KEY`, `TRACKOLAP_CID`, …)
+   - add the CRM origin to `CORS_ORIGIN`, e.g. `http://localhost:3000,http://localhost:3001`
+   - create the MIS tables, in order:
+     ```
+     npm run db:apply -- src/db/migrations/0007_mis.sql
+     npm run db:apply -- src/db/migrations/0008_mis_settings.sql
+     npm run db:apply -- src/db/migrations/0009_mis_approvals.sql
+     ```
+   - add the new permissions to roles: `npm run db:seed` (admins get all of them)
+   - optional: email via SMTP (`SMTP_*`, `MAIL_FROM` in `.env`)
+   - optional: Google Sheets for Mittal Sales / Industrial Ajay (`GOOGLE_SA_*` in `.env`,
+     share both sheets with the service-account email as Viewer)
+   - set `MIS_SCHEDULER_ENABLED=true` on exactly one running instance
+2. CRM: copy `.env.example` to `.env.local`, then `npm install` and `npm run dev` (port 3001).
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Screens
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Screen            | What it does                                                                 |
+| ----------------- | ---------------------------------------------------------------------------- |
+| Daily dashboard   | Visits, km, ₹ per employee for a day; approve per employee or all            |
+| Weekly evaluation | 7-day leaderboard (score), km-per-day chart, highlights                      |
+| Attendance        | Per-day attendance; edited times/statuses survive syncs                       |
+| Expenses          | Month → week → day matrix; edit a cell, mark Leave, undo an edit             |
+| Reports           | Final Expense + weekly report as Excel; email them now                       |
+| Sync & jobs       | Run log, missing days, re-sync a date, load history from Trackolap           |
+| Sales performance | Visits vs target, new customers, conversion, missed visits, inactive customers |
+| Customer visits   | Visit frequency per customer; active customers not visited in the period     |
+| Mittal sales      | Orders, payments, outstanding from the Mittal sheet (read-only)              |
+| Industrial Ajay   | Multi-tab viewer of the Industrial Ajay sheet with KPIs (read-only)          |
+| Settings          | Km rate, weekly off, schedule, auto-approve, targets, email switches/recipients |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Access
 
-## Learn More
+A user needs `mis:read` to open the CRM. Other actions: `attendance:update`,
+`expense:update`, `mis:approve` (approve days), `mis:sync` (syncs, history,
+send emails), `mis:settings` (Settings), `sales:read` (the four Sales pages).
 
-To learn more about Next.js, take a look at the following resources:
+## Schedule (IST, when the scheduler is enabled; hours editable in Settings)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Default    | Job      | What it does                                                         |
+| ---------- | -------- | -------------------------------------------------------------------- |
+| 09:00–20:59 | hourly  | Today's attendance + expense from Trackolap (day still open)          |
+| 21:00      | close    | Closes today (absent → Leave), auto-approves if enabled              |
+| 08:00      | morning  | Re-closes yesterday, auto-approves, sends the daily MIS email         |
+| Mon 09:00  | weekly   | Emails last week's Final Expense + weekly report                      |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### What triggers the jobs
 
-## Deploy on Vercel
+All times are India time (`MIS_TIMEZONE`), whatever the server's own timezone.
+A job runs once its hour has **passed** and its slot hasn't run yet, so a server
+that was asleep catches up when it wakes (close until midnight; morning until the
+close hour; weekly emails Monday or Tuesday).
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Two triggers, use either or both (a slot never runs twice):
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. **External cron (recommended on Render free):** set `CRON_SECRET` in the backend,
+   then something calls `POST /api/v1/mis/cron/tick` with header
+   `X-Cron-Secret: <CRON_SECRET>` every 15 minutes — e.g. the GitHub Actions
+   workflow in `.github/workflows/mis-cron.yml` (repo secrets `MIS_CRON_URL`,
+   `MIS_CRON_SECRET`) or cron-job.org. The call also wakes a sleeping server.
+2. **In-process timer:** `MIS_SCHEDULER_ENABLED=true` checks every 5 minutes while
+   the server is running.
+
+Each run is recorded under **Sync & jobs**; failed scheduled runs email the
+alert recipients. A slot runs once even across restarts or several instances.
+Values edited in the CRM are never overwritten by a sync.
+
+## History
+
+Past days are loaded from Trackolap under **Sync & jobs → Load history**
+(up to 92 days per run, runs in the background). Trackolap keeps tasks back to
+mid-2024.
