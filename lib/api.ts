@@ -1,6 +1,7 @@
 // Thin client for the backend API. Tokens live in localStorage (CRM origin only).
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api/v1";
+const configuredApiBase = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000").replace(/\/+$/, "");
+const API_BASE = configuredApiBase.endsWith("/api/v1") ? configuredApiBase : `${configuredApiBase}/api/v1`;
 
 const ACCESS_KEY = "crm_access_token";
 const REFRESH_KEY = "crm_refresh_token";
