@@ -79,7 +79,7 @@ export default function JobsPage() {
     <>
       <PageHeader
         title="Sync & jobs"
-        subtitle="Hourly sync 9 AM–8 PM, day close at 9 PM, yesterday re-checked at 8 AM (IST)."
+        subtitle="Sync and email runs follow the times configured in Settings (IST)."
         actions={<Button onClick={load} disabled={loading}>Refresh</Button>}
       />
 

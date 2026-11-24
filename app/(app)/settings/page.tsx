@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { api, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useApiData, useToday } from "@/lib/hooks";
-import { inr } from "@/lib/mis";
+import { inr, type JobRun } from "@/lib/mis";
 import { useToast } from "@/lib/toast";
 import { Button, Card, DateField, PageHeader, Skeleton } from "@/components/ui";
 
@@ -14,8 +14,10 @@ type Settings = {
   hourlyTo: number;
   closeHour: number;
   morningHour: number;
+  morningMinute: number;
   weeklyOffDay: number;
   weeklyHour: number;
+  weeklyMinute: number;
   autoApproveAtClose: boolean;
   sendDailyMisEmail: boolean;
   sendWeeklyEmails: boolean;
@@ -52,6 +54,8 @@ type SettingsResponse = { settings: Settings; defaults: Settings };
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const hourLabel = (h: number) => `${String(h).padStart(2, "0")}:00`;
+const timeValue = (hour: number, minute: number) => `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+const formatRunTime = (value: string) => new Date(value).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" });
 
 export default function SettingsPage() {
   const { can } = useAuth();
@@ -81,6 +85,7 @@ export default function SettingsPage() {
           onSaved={(settings) => mutate((prev) => ({ ...prev, settings }))}
         />
       ) : null}
+      {data && canEdit && <EmailDiagnostics />}
     </>
   );
 }
@@ -199,7 +204,6 @@ function SettingsForm({
                   ["hourlyFrom", "Hourly sync starts"],
                   ["hourlyTo", "Hourly sync ends"],
                   ["closeHour", "Day closes at"],
-                  ["morningHour", "Yesterday re-checked at"],
                 ] as const
               ).map(([k, label]) => (
                 <label key={k} className="block text-sm font-medium text-slate-700">
@@ -213,8 +217,16 @@ function SettingsForm({
                   </select>
                 </label>
               ))}
+              <label className="block text-sm font-medium text-slate-700">
+                Yesterday re-checked and daily MIS emailed at
+                <input type="time" disabled={!canEdit} value={timeValue(form.morningHour, form.morningMinute)}
+                  onChange={(e) => {
+                    const [hour, minute] = e.target.value.split(":").map(Number);
+                    if (Number.isFinite(hour) && Number.isFinite(minute)) setForm((f) => ({ ...f, morningHour: hour, morningMinute: minute }));
+                  }} className={`mt-1 block ${select}`} />
+              </label>
               <p className="text-xs text-slate-500 sm:col-span-2">
-                Order must be: re-check &lt; hourly start ≤ hourly end &lt; day close.
+                Order must be: re-check &lt; hourly start ≤ hourly end &lt; day close. Emails send on the scheduler’s next check after the selected time.
               </p>
             </div>
           </Card>
@@ -226,7 +238,7 @@ function SettingsForm({
               {(
                 [
                   ["autoApproveAtClose", "Approve every employee automatically when the day closes", "Manual approvals are kept; only new employees are added."],
-                  ["sendDailyMisEmail", "Email the daily MIS report every morning", "Covers the previous day, sent at the re-check hour."],
+                  ["sendDailyMisEmail", "Email the daily MIS report every morning", "Covers the previous day, sent at the re-check time."],
                   ["sendWeeklyEmails", "Email the weekly Final Expense and weekly report every Monday", "Covers the previous Monday–Sunday week."],
                 ] as [BoolKey, string, string][]
               ).map(([k, label, hint]) => (
@@ -247,13 +259,12 @@ function SettingsForm({
 
               <label className="block text-sm font-medium text-slate-700">
                 Weekly emails go out on Monday at
-                <select disabled={!canEdit} value={form.weeklyHour} onChange={(e) => set("weeklyHour", Number(e.target.value))} className={`mt-1 block ${select}`}>
-                  {Array.from({ length: 24 }, (_, h) => (
-                    <option key={h} value={h}>
-                      {hourLabel(h)}
-                    </option>
-                  ))}
-                </select>
+                <input type="time" disabled={!canEdit} value={timeValue(form.weeklyHour, form.weeklyMinute)}
+                  onChange={(e) => {
+                    const [hour, minute] = e.target.value.split(":").map(Number);
+                    if (Number.isFinite(hour) && Number.isFinite(minute)) setForm((f) => ({ ...f, weeklyHour: hour, weeklyMinute: minute }));
+                  }} className={`mt-1 block ${select}`} />
+                <span className="mt-1 block text-xs font-normal text-slate-500">The scheduler sends on its next check after this time.</span>
               </label>
 
               <div className="grid gap-4 sm:grid-cols-2">
@@ -375,6 +386,74 @@ function SettingsForm({
           </div>
         </Card>
       )}
+    </div>
+  );
+}
+
+function EmailDiagnostics() {
+  const [to, setTo] = useState("");
+  const [sending, setSending] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const { data: status } = useApiData<{ mailConfigured: boolean }>("/mis/status");
+  const history = useApiData<{ runs: JobRun[] }>("/mis/jobs?limit=100");
+  const emailRuns = (history.data?.runs ?? []).filter((run) => ["email-test", "morning", "weekly", "close"].includes(run.job)).slice(0, 8);
+
+  async function sendTest() {
+    setSending(true);
+    setMessage("");
+    setError("");
+    try {
+      const result = await api<{ sentAt: string }>("/mis/email/test", { method: "POST", body: { to: to.trim() } });
+      setMessage(`SMTP accepted the test at ${formatRunTime(result.sentAt)}. Check the recipient inbox.`);
+    } catch (err) {
+      setError(errorMessage(err, "Test email failed"));
+    } finally {
+      setSending(false);
+      history.reload();
+    }
+  }
+
+  return (
+    <div className="mt-6 max-w-2xl">
+      <Card title="Test email & send history">
+        <div className="space-y-4 p-4">
+          <p className="text-sm text-slate-600">Send a small test message to any address. It includes the send time and appears in the job history below.</p>
+          {status && !status.mailConfigured && <p className="text-sm text-amber-700">SMTP is not configured on the backend.</p>}
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="block flex-1 text-sm font-medium text-slate-700">
+              Test recipient
+              <input type="email" value={to} onChange={(e) => setTo(e.target.value)} placeholder="you@example.com"
+                className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            </label>
+            <Button variant="primary" onClick={() => void sendTest()} disabled={sending || !to.trim() || status?.mailConfigured === false}>
+              {sending ? "Sending…" : "Send test email"}
+            </Button>
+          </div>
+          {message && <p role="status" className="text-sm text-emerald-700">{message}</p>}
+          {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
+          <div>
+            <h3 className="text-sm font-semibold text-slate-900">Recent email jobs (IST)</h3>
+            {emailRuns.length ? (
+              <ul className="mt-2 space-y-2 text-sm">
+                {emailRuns.map((run) => (
+                  <li key={run.id} className="rounded-lg border border-slate-200 px-3 py-2">
+                    <div className="flex flex-wrap justify-between gap-2">
+                      <span className="font-medium">{run.job === "email-test" ? "Test email" : run.job}</span>
+                      <span className={run.status === "ok" ? "text-emerald-700" : run.status === "failed" ? "text-rose-700" : "text-slate-600"}>{run.status}</span>
+                    </div>
+                    <p className="text-xs text-slate-500">Started {formatRunTime(run.startedAt)}{run.finishedAt ? ` · Finished ${formatRunTime(run.finishedAt)}` : ""}</p>
+                    {(run.detail?.steps ?? []).filter((step) => /email/i.test(step.name)).map((step) => (
+                      <p key={step.name} className={`mt-1 text-xs ${step.ok ? "text-slate-600" : "text-rose-700"}`}>{step.name}: {step.message}</p>
+                    ))}
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="mt-2 text-sm text-slate-500">No email jobs recorded yet.</p>}
+            <Button onClick={history.reload}>Refresh history</Button>
+          </div>
+        </div>
+      </Card>
     </div>
   );
 }
