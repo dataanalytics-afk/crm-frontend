@@ -54,7 +54,12 @@ type SettingsResponse = { settings: Settings; defaults: Settings };
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const hourLabel = (h: number) => `${String(h).padStart(2, "0")}:00`;
-const timeValue = (hour: number, minute: number) => `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+const timeValue = (hour: number, minute?: number) => `${String(hour).padStart(2, "0")}:${String(minute ?? 0).padStart(2, "0")}`;
+const withScheduleMinutes = (settings: Settings): Settings => ({
+  ...settings,
+  morningMinute: settings.morningMinute ?? 0,
+  weeklyMinute: settings.weeklyMinute ?? 0,
+});
 const formatRunTime = (value: string) => new Date(value).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" });
 
 export default function SettingsPage() {
@@ -79,10 +84,10 @@ export default function SettingsPage() {
         // key: remount the form with fresh values after a save
         <SettingsForm
           key={JSON.stringify(data.settings)}
-          initial={data.settings}
+          initial={withScheduleMinutes(data.settings)}
           defaults={data.defaults}
           canEdit={canEdit}
-          onSaved={(settings) => mutate((prev) => ({ ...prev, settings }))}
+          onSaved={(settings) => mutate((prev) => ({ ...prev, settings: withScheduleMinutes(settings) }))}
         />
       ) : null}
       {data && canEdit && <EmailDiagnostics />}
