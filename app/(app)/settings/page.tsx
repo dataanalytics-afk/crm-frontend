@@ -410,7 +410,7 @@ function EmailDiagnostics() {
     setError("");
     try {
       const result = await api<{ sentAt: string }>("/mis/email/test", { method: "POST", body: { to: to.trim() } });
-      setMessage(`SMTP accepted the test at ${formatRunTime(result.sentAt)}. Check the recipient inbox.`);
+      setMessage(`Email provider accepted the test at ${formatRunTime(result.sentAt)}. Check the recipient inbox.`);
     } catch (err) {
       setError(errorMessage(err, "Test email failed"));
     } finally {
@@ -424,7 +424,7 @@ function EmailDiagnostics() {
       <Card title="Test email & send history">
         <div className="space-y-4 p-4">
           <p className="text-sm text-slate-600">Send a small test message to any address. It includes the send time and appears in the job history below.</p>
-          {status && !status.mailConfigured && <p className="text-sm text-amber-700">SMTP is not configured on the backend.</p>}
+          {status && !status.mailConfigured && <p className="text-sm text-amber-700">Email delivery is not configured on the backend.</p>}
           <div className="flex flex-wrap items-end gap-3">
             <label className="block flex-1 text-sm font-medium text-slate-700">
               Test recipient
