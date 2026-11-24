@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { api, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useApiData, useToday } from "@/lib/hooks";
@@ -91,6 +91,7 @@ export default function SettingsPage() {
         />
       ) : null}
       {data && canEdit && <EmailDiagnostics />}
+      {data && canEdit && <ScheduledReportTest />}
     </>
   );
 }
@@ -402,7 +403,7 @@ function EmailDiagnostics() {
   const [error, setError] = useState("");
   const { data: status } = useApiData<{ mailConfigured: boolean }>("/mis/status");
   const history = useApiData<{ runs: JobRun[] }>("/mis/jobs?limit=100");
-  const emailRuns = (history.data?.runs ?? []).filter((run) => ["email-test", "morning", "weekly", "close"].includes(run.job)).slice(0, 8);
+  const emailRuns = (history.data?.runs ?? []).filter((run) => ["email-test", "report-email-test", "morning", "weekly", "close"].includes(run.job)).slice(0, 8);
 
   async function sendTest() {
     setSending(true);
@@ -444,7 +445,7 @@ function EmailDiagnostics() {
                 {emailRuns.map((run) => (
                   <li key={run.id} className="rounded-lg border border-slate-200 px-3 py-2">
                     <div className="flex flex-wrap justify-between gap-2">
-                      <span className="font-medium">{run.job === "email-test" ? "Test email" : run.job}</span>
+                      <span className="font-medium">{run.job === "email-test" ? "Test email" : run.job === "report-email-test" ? "Scheduled report test" : run.job}</span>
                       <span className={run.status === "ok" ? "text-emerald-700" : run.status === "failed" ? "text-rose-700" : "text-slate-600"}>{run.status}</span>
                     </div>
                     <p className="text-xs text-slate-500">Started {formatRunTime(run.startedAt)}{run.finishedAt ? ` · Finished ${formatRunTime(run.finishedAt)}` : ""}</p>
@@ -457,6 +458,102 @@ function EmailDiagnostics() {
             ) : <p className="mt-2 text-sm text-slate-500">No email jobs recorded yet.</p>}
             <Button onClick={history.reload}>Refresh history</Button>
           </div>
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+type ReportTestSchedule = {
+  id: string;
+  to: string;
+  runAt: string;
+  status: string;
+  startedAt: string | null;
+  finishedAt: string | null;
+  steps: { name: string; ok: boolean; message: string }[];
+};
+
+function ScheduledReportTest() {
+  const [recipient, setRecipient] = useState("");
+  const [runAt, setRunAt] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const schedule = useApiData<ReportTestSchedule | null>("/mis/email/report-test");
+  const { data: scheduler } = useApiData<{ schedulerEnabled: boolean; externalCronConfigured: boolean }>("/mis/status");
+  const reload = schedule.reload;
+
+  useEffect(() => {
+    if (!runAt) {
+      const local = new Date(Date.now() + 5 * 60_000).toLocaleString("sv-SE", { timeZone: "Asia/Kolkata", hour12: false });
+      setRunAt(local.slice(0, 16).replace(" ", "T"));
+    }
+  }, [runAt]);
+
+  useEffect(() => {
+    if (!schedule.data || !["scheduled", "running"].includes(schedule.data.status)) return;
+    const id = window.setInterval(reload, 15_000);
+    return () => window.clearInterval(id);
+  }, [schedule.data, reload]);
+
+  async function saveSchedule() {
+    setBusy(true);
+    setMessage("");
+    setError("");
+    try {
+      const at = new Date(`${runAt}:00+05:30`);
+      if (!Number.isFinite(at.getTime())) throw new Error("Choose a valid time in IST");
+      await api("/mis/email/report-test", { method: "POST", body: { to: recipient.trim(), runAt: at.toISOString() } });
+      setMessage("One-time report test scheduled. It will appear below when the scheduler runs.");
+      reload();
+    } catch (err) {
+      setError(errorMessage(err, "Could not schedule report test"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function cancel() {
+    setBusy(true);
+    setError("");
+    try {
+      await api("/mis/email/report-test", { method: "DELETE" });
+      setMessage("Scheduled report test cancelled.");
+      reload();
+    } catch (err) {
+      setError(errorMessage(err, "Could not cancel report test"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="mt-6 max-w-2xl">
+      <Card title="One-time report email test">
+        <div className="space-y-4 p-4 text-sm">
+          <p className="text-slate-600">Send the daily MIS, Final Expense, weekly report, daily performance, and monthly performance emails once. All five go only to the test recipient below. Recent completed periods are used for the report data.</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="font-medium text-slate-700">Test recipient
+              <input type="email" value={recipient} onChange={(e) => setRecipient(e.target.value)} placeholder="you@example.com" className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2" />
+            </label>
+            <label className="font-medium text-slate-700">Send at (IST)
+              <input type="datetime-local" value={runAt} onChange={(e) => setRunAt(e.target.value)} className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2" />
+            </label>
+          </div>
+          <p className="text-xs text-slate-500">Choose a time within the next 7 days. The emails send on the scheduler&apos;s next check after that time.</p>
+          {scheduler && !scheduler.schedulerEnabled && <p className="text-amber-700">The in-process scheduler is off. An external cron must call the MIS tick endpoint for this test to run{scheduler.externalCronConfigured ? "." : "; configure CRON_SECRET first."}</p>}
+          <Button variant="primary" onClick={() => void saveSchedule()} disabled={busy || !recipient.trim() || !runAt}>Schedule report test</Button>
+          {message && <p role="status" className="text-emerald-700">{message}</p>}
+          {error && <p role="alert" className="text-rose-700">{error}</p>}
+          {schedule.error && <p role="alert" className="text-rose-700">{schedule.error}</p>}
+          {schedule.data && <div className="rounded-lg border border-slate-200 p-3">
+            <p className="font-medium">{schedule.data.status === "scheduled" ? "Scheduled" : `Result: ${schedule.data.status}`} for {schedule.data.to}</p>
+            <p className="text-slate-500">Planned {formatRunTime(schedule.data.runAt)}{schedule.data.startedAt ? ` · Started ${formatRunTime(schedule.data.startedAt)}` : ""}{schedule.data.finishedAt ? ` · Finished ${formatRunTime(schedule.data.finishedAt)}` : ""}</p>
+            {schedule.data.steps.map((step) => <p key={step.name} className={step.ok ? "text-emerald-700" : "text-rose-700"}>{step.name}: {step.ok ? "Accepted" : "Failed"} — {step.message}</p>)}
+            {schedule.data.status === "scheduled" && <Button onClick={() => void cancel()} disabled={busy}>Cancel test</Button>}
+          </div>}
+          <Button onClick={reload}>Refresh result</Button>
         </div>
       </Card>
     </div>
