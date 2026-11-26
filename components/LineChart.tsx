@@ -9,7 +9,7 @@ import { useId, useMemo, useState } from "react";
  * key — never by rank — so a series keeps its color between weeks.
  */
 
-export const SERIES_COLORS = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6", "#e34948"];
+export const SERIES_COLORS = ["#f88828", "#2a78d6", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6", "#e34948"];
 
 export type Series = { key: string; label: string; values: number[]; colorIndex: number };
 
@@ -85,20 +85,20 @@ export default function LineChart({
 
           {ticks.map((t) => (
             <g key={t}>
-              <line x1={PAD.left} x2={W - PAD.right} y1={y(t)} y2={y(t)} stroke="#e2e8f0" strokeWidth={1} />
-              <text x={PAD.left - 8} y={y(t)} dy="0.32em" textAnchor="end" fontSize={11} fill="#64748b">
+              <line x1={PAD.left} x2={W - PAD.right} y1={y(t)} y2={y(t)} stroke="var(--chart-grid)" strokeWidth={1} />
+              <text x={PAD.left - 8} y={y(t)} dy="0.32em" textAnchor="end" fontSize={11} fill="var(--chart-text)">
                 {Math.round(t)}
               </text>
             </g>
           ))}
           {labels.map((l, i) => (
-            <text key={l + i} x={x(i)} y={H - 10} textAnchor="middle" fontSize={11} fill="#64748b">
+            <text key={l + i} x={x(i)} y={H - 10} textAnchor="middle" fontSize={11} fill="var(--chart-text)">
               {l}
             </text>
           ))}
 
           {active !== null && (
-            <line x1={x(active)} x2={x(active)} y1={PAD.top} y2={PAD.top + ih} stroke="#94a3b8" strokeWidth={1} strokeDasharray="3 3" />
+            <line x1={x(active)} x2={x(active)} y1={PAD.top} y2={PAD.top + ih} stroke="var(--chart-text)" strokeWidth={1} strokeDasharray="3 3" />
           )}
 
           {series.map((s) => (
@@ -117,7 +117,7 @@ export default function LineChart({
                   cy={y(s.values[active] ?? 0)}
                   r={4.5}
                   fill={SERIES_COLORS[s.colorIndex % 8]}
-                  stroke="#ffffff"
+                  stroke="var(--surface)"
                   strokeWidth={2}
                 />
               )}

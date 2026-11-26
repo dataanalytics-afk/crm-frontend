@@ -74,7 +74,7 @@ export default function SettingsPage() {
         subtitle={canEdit ? "Rates and schedule used by every sync." : "Only admins can change these."}
       />
       {error && (
-        <p role="alert" className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+        <p role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
           {error}
         </p>
       )}
@@ -162,7 +162,7 @@ function SettingsForm({
     }
   }
 
-  const select = "rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm disabled:bg-slate-50";
+  const select = "h-10 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm outline-none focus:border-[var(--brand)] disabled:bg-slate-50";
 
   return (
     <div className="max-w-2xl space-y-6">
@@ -180,7 +180,7 @@ function SettingsForm({
                 disabled={!canEdit}
                 value={Number.isNaN(form.kmRate) ? "" : form.kmRate}
                 onChange={(e) => set("kmRate", e.target.valueAsNumber)}
-                className="mt-1 block w-40 rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-50"
+                className="mt-1 block w-40 h-10 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm outline-none focus:border-[var(--brand)] disabled:bg-slate-50"
               />
               <span className="mt-1 block text-xs font-normal text-slate-500">
                 Default from server config: {inr(defaults.kmRate)}. Applies to syncs from now on.
@@ -290,7 +290,7 @@ function SettingsForm({
                       value={listText[k]}
                       onChange={(e) => setList(k, e.target.value)}
                       placeholder={"one email per line"}
-                      className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-50"
+                      className="mt-1 block w-full h-10 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm outline-none focus:border-[var(--brand)] disabled:bg-slate-50"
                     />
                     <span className="mt-1 block text-xs font-normal text-slate-500">
                       {form[k].length ? `${form[k].length} recipient(s)` : "Nobody — this email is not sent"}
@@ -324,7 +324,7 @@ function SettingsForm({
                       disabled={!canEdit}
                       value={Number.isNaN(form[k]) ? "" : form[k]}
                       onChange={(e) => set(k, e.target.valueAsNumber)}
-                      className="mt-1 block w-32 rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-50"
+                      className="mt-1 block w-32 h-10 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm outline-none focus:border-[var(--brand)] disabled:bg-slate-50"
                     />
                   </label>
                 ))}
@@ -351,7 +351,7 @@ function SettingsForm({
                   value={listText.performanceRecipients}
                   onChange={(e) => setList("performanceRecipients", e.target.value)}
                   placeholder="one email per line"
-                  className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-50"
+                  className="mt-1 block w-full h-10 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm outline-none focus:border-[var(--brand)] disabled:bg-slate-50"
                 />
                 <span className="mt-1 block text-xs font-normal text-slate-500">
                   {form.performanceRecipients.length ? `${form.performanceRecipients.length} recipient(s)` : "Nobody — this email is not sent"}
@@ -362,7 +362,7 @@ function SettingsForm({
         </div>
 
         {error && (
-          <p role="alert" className="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+          <p role="alert" className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
             {error}
           </p>
         )}
@@ -430,7 +430,7 @@ function EmailDiagnostics() {
             <label className="block flex-1 text-sm font-medium text-slate-700">
               Test recipient
               <input type="email" value={to} onChange={(e) => setTo(e.target.value)} placeholder="you@example.com"
-                className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                className="mt-1 block w-full h-10 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm outline-none focus:border-[var(--brand)]" />
             </label>
             <Button variant="primary" onClick={() => void sendTest()} disabled={sending || !to.trim() || status?.mailConfigured === false}>
               {sending ? "Sending…" : "Send test email"}
@@ -535,10 +535,10 @@ function ScheduledReportTest() {
           <p className="text-slate-600">Send the daily MIS, Final Expense, weekly report, daily performance, and monthly performance emails once. All five go only to the test recipient below. Recent completed periods are used for the report data.</p>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="font-medium text-slate-700">Test recipient
-              <input type="email" value={recipient} onChange={(e) => setRecipient(e.target.value)} placeholder="you@example.com" className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2" />
+              <input type="email" value={recipient} onChange={(e) => setRecipient(e.target.value)} placeholder="you@example.com" className="mt-1 block h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm outline-none focus:border-[var(--brand)]" />
             </label>
             <label className="font-medium text-slate-700">Send at (IST)
-              <input type="datetime-local" value={runAt} onChange={(e) => setRunAt(e.target.value)} className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2" />
+              <input type="datetime-local" value={runAt} onChange={(e) => setRunAt(e.target.value)} className="mt-1 block h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm outline-none focus:border-[var(--brand)]" />
             </label>
           </div>
           <p className="text-xs text-slate-500">Choose a time within the next 7 days. The emails send on the scheduler&apos;s next check after that time.</p>

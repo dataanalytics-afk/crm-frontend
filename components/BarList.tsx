@@ -22,7 +22,7 @@ export default function BarList({
             {i.label}
           </span>
           <span className="h-3 overflow-hidden rounded-r bg-slate-100" aria-hidden>
-            <span className="block h-full rounded-r bg-[#2a78d6]" style={{ width: `${(Math.max(0, i.value) / max) * 100}%` }} />
+            <span className="block h-full rounded-r bg-[var(--brand)]" style={{ width: `${(Math.max(0, i.value) / max) * 100}%` }} />
           </span>
           <span className="tabular-nums font-medium text-slate-900">{format(i.value)}</span>
         </li>

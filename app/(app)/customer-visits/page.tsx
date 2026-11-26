@@ -111,7 +111,7 @@ export default function CustomerVisitsPage() {
       />
 
       {error && (
-        <p role="alert" className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+        <p role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
           {error}
         </p>
       )}
@@ -242,7 +242,7 @@ function VisitedTable({ rows, date, days }: { rows: CustomerRow[]; date: string;
     <div className="overflow-x-auto">
       <table className="w-full min-w-[900px] text-sm">
         <thead>
-          <tr className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500">
+          <tr className="border-b border-slate-200 text-left text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">
             <th className="px-4 py-2.5 font-medium">Customer</th>
             <th className="px-4 py-2.5 text-right font-medium">Visits</th>
             <th className="px-4 py-2.5 font-medium">Pattern</th>
@@ -288,7 +288,7 @@ function VisitedTable({ rows, date, days }: { rows: CustomerRow[]; date: string;
                       ) : (
                         <table className="w-full text-sm">
                           <thead>
-                            <tr className="text-left text-xs uppercase tracking-wide text-slate-500">
+                            <tr className="text-left text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">
                               <th className="py-1.5 pr-3 font-medium">Date</th>
                               <th className="py-1.5 pr-3 font-medium">Time</th>
                               <th className="py-1.5 pr-3 font-medium">Salesperson</th>
@@ -328,7 +328,7 @@ function NotVisitedTable({ rows, historyFrom }: { rows: NotVisited[]; historyFro
     <div className="overflow-x-auto">
       <table className="w-full min-w-[720px] text-sm">
         <thead>
-          <tr className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500">
+          <tr className="border-b border-slate-200 text-left text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">
             <th className="px-4 py-2.5 font-medium">Customer</th>
             <th className="px-4 py-2.5 font-medium">Salesperson</th>
             <th className="px-4 py-2.5 font-medium">Last visit</th>

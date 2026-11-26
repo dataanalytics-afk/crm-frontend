@@ -86,7 +86,7 @@ export default function WeeklyPage() {
       />
 
       {error && (
-        <p role="alert" className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+        <p role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
           {error}
         </p>
       )}
@@ -125,7 +125,7 @@ export default function WeeklyPage() {
                     <div className="overflow-x-auto">
                       <table className="w-full min-w-[560px] text-sm tabular-nums">
                         <thead>
-                          <tr className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500">
+                          <tr className="border-b border-slate-200 text-left text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">
                             <th className="py-2 pr-3 font-medium">Employee</th>
                             {labels.map((l) => (
                               <th key={l} className="py-2 pr-3 text-right font-medium">
@@ -162,17 +162,17 @@ export default function WeeklyPage() {
             <Card title="Highlights">
               <dl className="divide-y divide-slate-100">
                 <div className="px-4 py-3">
-                  <dt className="text-xs uppercase tracking-wide text-slate-500">Top performer</dt>
+                  <dt className="text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">Top performer</dt>
                   <dd className="mt-0.5 font-medium text-slate-900">{top && top.performanceScore > 0 ? `${top.employeeName} · score ${top.performanceScore}` : "—"}</dd>
                 </div>
                 <div className="px-4 py-3">
-                  <dt className="text-xs uppercase tracking-wide text-slate-500">Most distance</dt>
+                  <dt className="text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">Most distance</dt>
                   <dd className="mt-0.5 font-medium text-slate-900">
                     {farthest && farthest.totalDistanceKm > 0 ? `${farthest.employeeName} · ${km(farthest.totalDistanceKm)}` : "—"}
                   </dd>
                 </div>
                 <div className="px-4 py-3">
-                  <dt className="text-xs uppercase tracking-wide text-slate-500">Visits mapped</dt>
+                  <dt className="text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">Visits mapped</dt>
                   <dd className="mt-0.5 font-medium text-slate-900">{s?.totalVisits ?? 0}</dd>
                 </div>
                 <div className="px-4 py-3 text-xs leading-relaxed text-slate-500">
@@ -186,7 +186,7 @@ export default function WeeklyPage() {
             <div className="overflow-x-auto">
               <table className="w-full min-w-[760px] text-sm">
                 <thead>
-                  <tr className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500">
+                  <tr className="border-b border-slate-200 text-left text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">
                     <th className="px-4 py-2.5 font-medium">#</th>
                     <th className="px-4 py-2.5 font-medium">Employee</th>
                     <th className="px-4 py-2.5 text-right font-medium">Distance</th>

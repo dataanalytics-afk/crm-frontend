@@ -6,35 +6,8 @@ import { useApiData } from "@/lib/hooks";
 import { useToast } from "@/lib/toast";
 import { Badge, Button, Card, EmptyState, PageHeader, Skeleton } from "@/components/ui";
 
-type Enquiry = {
-  id: string;
-  type: string;
-  name: string;
-  company: string | null;
-  phone: string;
-  email: string | null;
-  city: string | null;
-  product: string | null;
-  quantity: string | null;
-  message: string | null;
-  source: string | null;
-  status: string;
-  notes: string | null;
-  repeatCount: number;
-  createdAt: string;
-};
-type Inbox = { rows: Enquiry[]; counts: Record<string, number>; statuses: string[]; types: string[] };
-
-const TYPE_LABEL: Record<string, string> = {
-  bulk: "Bulk supply",
-  dealership: "Dealership",
-  white_label: "White label",
-  export: "Export",
-  product: "Product question",
-  other: "Other",
-};
-const tone = (s: string) => (s === "new" ? "blue" : s === "won" ? "green" : s === "lost" ? "rose" : "amber");
-const waLink = (phone: string) => `https://wa.me/${phone.replace(/\D/g, "").replace(/^(\d{10})$/, "91$1")}`;
+import { TYPE_LABEL, exportEnquiries, stageTone as tone, waLink, type Enquiry, type Inbox } from "@/lib/enquiries";
+import Link from "next/link";
 
 export default function EnquiriesPage() {
   const toast = useToast();
@@ -65,11 +38,11 @@ export default function EnquiriesPage() {
       <PageHeader
         title="Enquiries"
         subtitle="Bulk, dealership, white-label and export enquiries from the website"
-        actions={<Button onClick={reload} disabled={loading}>{loading ? "Loading…" : "Refresh"}</Button>}
+        actions={<><Link href="/pipeline" className="inline-flex h-10 items-center rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 text-sm font-semibold hover:border-[var(--brand)]">Board view</Link><Button onClick={() => exportEnquiries(data?.rows ?? [])} disabled={!data?.rows.length}>Export CSV</Button><Button onClick={reload} disabled={loading}>{loading ? "Loading…" : "Refresh"}</Button></>}
       />
 
       {error && (
-        <p role="alert" className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+        <p role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
           {error}
         </p>
       )}

@@ -2,131 +2,167 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import CommandPalette from "@/components/CommandPalette";
+import { Icon } from "@/components/icons";
 import { useAuth } from "@/lib/auth";
+import { useApiData } from "@/lib/hooks";
+import { ThemeToggle } from "@/lib/theme";
+import { followUpDelta, isOpen, type Inbox } from "@/lib/enquiries";
 
-type NavItem = { href: string; label: string; permission?: string };
+type NavItem = { href: string; label: string; icon: string; permission?: string; badge?: "new" | "due" };
 const NAV: { group: string; items: NavItem[] }[] = [
-  {
-    group: "Field operations",
-    items: [
-      { href: "/", label: "Daily dashboard" },
-      { href: "/weekly", label: "Weekly evaluation" },
-      { href: "/attendance", label: "Attendance" },
-      { href: "/expenses", label: "Expenses" },
-      { href: "/reports", label: "Reports" },
-    ],
-  },
   {
     group: "Sales",
     items: [
-      { href: "/enquiries", label: "Enquiries", permission: "sales:read" },
-      { href: "/performance", label: "Sales performance", permission: "sales:read" },
-      { href: "/customer-visits", label: "Customer visits", permission: "sales:read" },
-      { href: "/mittal", label: "Mittal sales", permission: "sales:read" },
-      { href: "/industrial", label: "Industrial Ajay", permission: "sales:read" },
+      { href: "/pipeline", label: "Pipeline", icon: "pipeline", permission: "sales:read", badge: "new" },
+      { href: "/follow-ups", label: "Follow-ups", icon: "bell", permission: "sales:read", badge: "due" },
+      { href: "/enquiries", label: "Enquiries inbox", icon: "inbox", permission: "sales:read" },
+      { href: "/performance", label: "Sales performance", icon: "target", permission: "sales:read" },
+      { href: "/customer-visits", label: "Customer visits", icon: "pin", permission: "sales:read" },
+      { href: "/mittal", label: "Mittal sales", icon: "sheet", permission: "sales:read" },
+      { href: "/industrial", label: "Industrial Ajay", icon: "factory", permission: "sales:read" },
+    ],
+  },
+  {
+    group: "Field operations",
+    items: [
+      { href: "/", label: "Daily dashboard", icon: "home" },
+      { href: "/weekly", label: "Weekly evaluation", icon: "trophy" },
+      { href: "/attendance", label: "Attendance", icon: "calendar" },
+      { href: "/expenses", label: "Expenses", icon: "wallet" },
+      { href: "/reports", label: "Reports", icon: "file" },
     ],
   },
   {
     group: "Admin",
     items: [
-      { href: "/jobs", label: "Sync & jobs" },
-      { href: "/settings", label: "Settings" },
+      { href: "/jobs", label: "Sync & jobs", icon: "sync" },
+      { href: "/settings", label: "Settings", icon: "settings" },
     ],
   },
 ];
+
+const COLLAPSE_KEY = "crm_sidebar_collapsed";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const { user, loading, can, logout } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => {
+    try { return typeof window !== "undefined" && localStorage.getItem(COLLAPSE_KEY) === "1"; } catch { return false; }
+  });
+  const [lastPath, setLastPath] = useState(pathname);
+  if (lastPath !== pathname) { setLastPath(pathname); if (menuOpen) setMenuOpen(false); }
 
   const allowed = !loading && user !== null && can("mis:read");
+  const sales = allowed && can("sales:read");
+  const { data: inbox } = useApiData<Inbox>(sales ? "/enquiries" : null);
+  const badges = useMemo(() => ({
+    new: inbox?.counts.new ?? 0,
+    due: inbox?.rows.filter((e) => isOpen(e) && (followUpDelta(e.followUpAt) ?? 1) <= 0).length ?? 0,
+  }), [inbox]);
 
   useEffect(() => {
     if (!loading && (!user || !can("mis:read"))) router.replace("/login");
   }, [loading, user, can, router]);
 
-  // Always render the page (Next validates every segment for instant
-  // navigation); keep it hidden until the session is confirmed. Data hooks
-  // don't fetch until there is a signed-in user.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setPaletteOpen((v) => !v); }
+      if (e.key === "Escape") setMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const toggleCollapsed = () => setCollapsed((v) => { try { localStorage.setItem(COLLAPSE_KEY, v ? "0" : "1"); } catch { /* ignore */ } return !v; });
+  const closePalette = useCallback(() => setPaletteOpen(false), []);
+  const sections = useMemo(() => NAV.map((s) => ({ ...s, items: s.items.filter((i) => !i.permission || can(i.permission)) })).filter((s) => s.items.length), [can]);
+  const pages = useMemo(() => sections.flatMap((s) => s.items), [sections]);
+
+  // Render the page hidden until the session is confirmed (Next validates every segment).
   if (!allowed) {
     return (
       <>
-        <div className="flex min-h-screen items-center justify-center text-sm text-slate-400">Loading…</div>
+        <div className="flex min-h-screen items-center justify-center gap-3 text-sm text-[var(--muted)]">
+          <span className="h-5 w-5 animate-spin rounded-full border-2 border-[var(--brand)] border-t-transparent" /> Loading…
+        </div>
         <div hidden>{children}</div>
       </>
     );
   }
 
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
+  const current = pages.find((p) => isActive(p.href));
+  const name = [user.firstName, user.lastName].filter(Boolean).join(" ") || user.email;
+  const initials = name.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
+  const wide = !collapsed;
+
+  const sidebar = (mobile: boolean) => (
+    <div className="flex h-full flex-col">
+      <div className={`flex h-16 shrink-0 items-center gap-3 border-b border-white/5 ${wide || mobile ? "px-5" : "justify-center px-2"}`}>
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[var(--brand)] text-sm font-black text-[#161616]">O</span>
+        {(wide || mobile) && <div className="min-w-0"><p className="text-[15px] font-extrabold tracking-wide text-white">OLTIMO <span className="text-[var(--brand)]">CRM</span></p><p className="text-[11px] text-white/40">Sales &amp; field operations</p></div>}
+        {mobile && <button type="button" onClick={() => setMenuOpen(false)} className="ml-auto grid h-9 w-9 place-items-center rounded-lg text-white/70 hover:bg-white/10" aria-label="Close menu"><Icon name="close" /></button>}
+      </div>
+      <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4" aria-label="CRM">
+        {sections.map((section) => (
+          <div key={section.group}>
+            {(wide || mobile) ? <p className="px-3 pb-1.5 text-[10.5px] font-bold uppercase tracking-[.14em] text-white/35">{section.group}</p> : <div className="mx-3 mb-2 h-px bg-white/10" />}
+            <div className="space-y-0.5">
+              {section.items.map((item) => {
+                const count = item.badge ? badges[item.badge] : 0;
+                return (
+                  <Link key={item.href} href={item.href} aria-current={isActive(item.href) ? "page" : undefined} title={!wide && !mobile ? item.label : undefined}
+                    className={`crm-nav-link ${!wide && !mobile ? "justify-center !px-0" : ""}`}>
+                    <span className="relative"><Icon name={item.icon} />{!wide && !mobile && count > 0 && <span className="absolute -right-1.5 -top-1.5 h-2.5 w-2.5 rounded-full bg-rose-500 ring-2 ring-[var(--sidebar)]" />}</span>
+                    {(wide || mobile) && <span className="flex-1 truncate">{item.label}</span>}
+                    {(wide || mobile) && count > 0 && <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${isActive(item.href) ? "bg-black/15" : item.badge === "due" ? "bg-[#f43f5e] text-white" : "bg-white/10 text-white"}`}>{count}</span>}
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </nav>
+      <div className="border-t border-white/5 p-3">
+        {!mobile && <button type="button" onClick={toggleCollapsed} className={`crm-nav-link w-full ${!wide ? "justify-center !px-0" : ""}`} aria-label={wide ? "Collapse sidebar" : "Expand sidebar"}><Icon name="collapse" className={wide ? "" : "rotate-180"} />{wide && <span>Collapse</span>}</button>}
+        <button type="button" onClick={() => void logout().then(() => router.replace("/login"))} className={`crm-nav-link w-full hover:!text-[#fda4af] ${!wide && !mobile ? "justify-center !px-0" : ""}`} title="Sign out"><Icon name="logout" />{(wide || mobile) && <span>Sign out</span>}</button>
+      </div>
+    </div>
+  );
 
   return (
     <div className="min-h-screen lg:flex">
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 lg:hidden">
-        <span className="font-semibold text-slate-900">Oltimo CRM</span>
-        <button
-          type="button"
-          onClick={() => setMenuOpen((v) => !v)}
-          aria-expanded={menuOpen}
-          aria-controls="crm-nav"
-          className="rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700"
-        >
-          {menuOpen ? "Close" : "Menu"}
-        </button>
-      </header>
+      {/* Desktop sidebar */}
+      <aside className={`sticky top-0 hidden h-screen shrink-0 bg-[var(--sidebar)] transition-[width] duration-300 ease-out lg:block ${wide ? "w-64" : "w-[76px]"}`}>{sidebar(false)}</aside>
 
-      <aside
-        id="crm-nav"
-        className={`${menuOpen ? "block" : "hidden"} border-b border-slate-800 bg-slate-900 text-slate-300 lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-60 lg:shrink-0 lg:flex-col lg:border-b-0`}
-      >
-        <div className="hidden px-5 py-5 lg:block">
-          <p className="text-lg font-bold tracking-tight text-white">
-            OLTIMO <span className="text-amber-400">CRM</span>
-          </p>
-          <p className="mt-0.5 text-xs text-slate-400">Field operations</p>
-        </div>
-        <nav className="flex flex-col gap-4 overflow-y-auto px-3 py-3 lg:flex-1">
-          {NAV.map((section) => {
-            const items = section.items.filter((i) => !i.permission || can(i.permission));
-            if (!items.length) return null;
-            return (
-              <div key={section.group}>
-                <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">{section.group}</p>
-                <div className="flex flex-col gap-0.5">
-                  {items.map((item) => (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      onClick={() => setMenuOpen(false)}
-                      aria-current={isActive(item.href) ? "page" : undefined}
-                      className={`rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
-                        isActive(item.href) ? "bg-blue-600 text-white" : "hover:bg-slate-800 hover:text-white"
-                      }`}
-                    >
-                      {item.label}
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            );
-          })}
-        </nav>
-        <div className="border-t border-slate-800 px-5 py-4 text-xs">
-          <p className="truncate text-slate-200">{[user.firstName, user.lastName].filter(Boolean).join(" ")}</p>
-          <p className="truncate text-slate-500">{user.email}</p>
-          <button
-            type="button"
-            onClick={() => void logout().then(() => router.replace("/login"))}
-            className="mt-3 text-rose-300 hover:text-rose-200"
-          >
-            Sign out
+      {/* Mobile drawer */}
+      <div className={`fixed inset-0 z-50 bg-black/50 transition-opacity lg:hidden ${menuOpen ? "opacity-100" : "pointer-events-none opacity-0"}`} onClick={() => setMenuOpen(false)} aria-hidden />
+      <aside className={`fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] bg-[var(--sidebar)] shadow-2xl transition-transform duration-300 ease-out lg:hidden ${menuOpen ? "translate-x-0" : "-translate-x-full"}`} inert={!menuOpen} aria-label="Menu">{sidebar(true)}</aside>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-40 flex h-16 items-center gap-2 border-b border-[var(--border)] bg-[var(--background)]/85 px-3 backdrop-blur-md sm:px-6">
+          <button type="button" className="crm-icon-btn lg:hidden" onClick={() => setMenuOpen(true)} aria-label="Open menu" aria-expanded={menuOpen}><Icon name="menu" /></button>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-bold sm:text-base">{current?.label ?? "Oltimo CRM"}</p>
+          </div>
+          <button type="button" onClick={() => setPaletteOpen(true)} className="hidden h-10 w-72 items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm text-[var(--muted)] transition-colors hover:border-[var(--brand)] md:flex">
+            <Icon name="search" size={16} /><span className="flex-1 text-left">Search or jump to…</span><span className="crm-kbd">Ctrl K</span>
           </button>
-        </div>
-      </aside>
+          <button type="button" onClick={() => setPaletteOpen(true)} className="crm-icon-btn md:hidden" aria-label="Search"><Icon name="search" /></button>
+          {sales && <Link href="/follow-ups" className="crm-icon-btn relative" aria-label={`Follow-ups, ${badges.due} due`} title="Follow-ups due"><Icon name="bell" />{badges.due > 0 && <span className="absolute right-1.5 top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-[#f43f5e] px-1 text-[10px] font-bold text-white">{badges.due}</span>}</Link>}
+          <ThemeToggle />
+          <span className="ml-1 hidden h-9 w-9 place-items-center rounded-full bg-[var(--brand-soft)] text-xs font-extrabold text-[var(--brand-strong)] dark:text-[var(--brand)] sm:grid" title={`${name} · ${user.email}`}>{initials}</span>
+        </header>
 
-      <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8">{children}</main>
+        <main key={pathname} className="crm-page min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</main>
+      </div>
+
+      <CommandPalette open={paletteOpen} onClose={closePalette} pages={pages} />
     </div>
   );
 }

@@ -139,7 +139,7 @@ export default function DailyDashboardPage() {
       )}
 
       {error && (
-        <p role="alert" className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+        <p role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
           {error}
         </p>
       )}
@@ -175,7 +175,7 @@ export default function DailyDashboardPage() {
               placeholder="Search by name"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className="w-44 rounded-lg border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-blue-500 sm:w-60"
+              className="w-44 h-9 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm outline-none focus:border-[var(--brand)] sm:w-60"
             />
           </label>
         }
@@ -287,7 +287,7 @@ function EmployeeRow({
           <p className="mb-2 text-xs text-slate-500">Distance source: {emp.distanceSource}</p>
           <table className="w-full min-w-[760px] text-sm">
             <thead>
-              <tr className="text-left text-xs uppercase tracking-wide text-slate-500">
+              <tr className="text-left text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">
                 <th className="py-2 pr-3 font-medium">#</th>
                 <th className="py-2 pr-3 font-medium">Customer</th>
                 <th className="py-2 pr-3 font-medium">Type</th>

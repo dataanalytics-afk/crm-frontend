@@ -121,7 +121,7 @@ export default function MittalPage() {
       />
 
       {error && (
-        <p role="alert" className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+        <p role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
           {error}
         </p>
       )}
@@ -173,7 +173,7 @@ export default function MittalPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-sm tabular-nums" style={{ minWidth: 640 + monthCols.length * 110 }}>
                 <thead>
-                  <tr className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500">
+                  <tr className="border-b border-slate-200 text-left text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">
                     <th className="px-4 py-2.5 font-medium">Salesperson</th>
                     <th className="px-4 py-2.5 text-right font-medium">Orders</th>
                     <th className="px-4 py-2.5 text-right font-medium">Total sales</th>
@@ -243,7 +243,7 @@ export default function MittalPage() {
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[1300px] text-sm">
                   <thead>
-                    <tr className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500">
+                    <tr className="border-b border-slate-200 text-left text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">
                       {["Date", "Salesperson", "Customer", "Description", "Type", "Terms", "Dispatch", "Status", "Order value", "Prev. pending", "Received", "Approval", "Remarks", "Current status"].map((h) => (
                         <th key={h} className="whitespace-nowrap px-3 py-2.5 font-medium">{h}</th>
                       ))}

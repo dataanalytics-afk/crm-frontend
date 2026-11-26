@@ -89,14 +89,14 @@ export default function ExpensesPage() {
               value={month}
               max={todayIso.slice(0, 7) || undefined}
               onChange={(e) => e.target.value && setPicked(e.target.value)}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500"
+              className="h-10 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm outline-none focus:border-[var(--brand)]"
             />
           </label>
         }
       />
 
       {error && (
-        <p role="alert" className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+        <p role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
           {error}
         </p>
       )}
@@ -135,7 +135,7 @@ export default function ExpensesPage() {
             <div className="overflow-x-auto">
               <table className="w-full min-w-[600px] text-sm">
                 <thead>
-                  <tr className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500">
+                  <tr className="border-b border-slate-200 text-left text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">
                     <th className="px-4 py-2.5 font-medium">Employee</th>
                     <th className="px-4 py-2.5 text-right font-medium">Distance</th>
                     <th className="px-4 py-2.5 text-right font-medium">Expense</th>
@@ -218,7 +218,7 @@ function WeekTable({
     }
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white">
+    <section className="crm-card">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
@@ -239,7 +239,7 @@ function WeekTable({
         <div className="overflow-x-auto border-t border-slate-200">
           <table className="w-full text-sm" style={{ minWidth: 160 + employees.length * 140 }}>
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+              <tr className="border-b border-slate-200 text-left text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">
                 <th className="sticky left-0 bg-slate-50 px-4 py-2.5 font-medium">Date</th>
                 {employees.map((e) => (
                   <th key={e.key} className="px-3 py-2.5 font-medium">
@@ -406,7 +406,7 @@ function EditDialog({
         )}
 
         {error && (
-          <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">
+          <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">
             {error}
           </p>
         )}

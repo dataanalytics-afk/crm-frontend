@@ -1,5 +1,6 @@
 "use client";
 
+import { ThemeToggle } from "@/lib/theme";
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth";
@@ -33,10 +34,24 @@ export default function LoginPage() {
   const noAccess = !loading && user && !can("mis:read");
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-4">
-      <div className="w-full max-w-sm rounded-xl border border-slate-200 bg-white p-8 shadow-sm">
+    <main className="grid min-h-screen lg:grid-cols-[1.1fr_1fr]">
+      <section className="relative hidden overflow-hidden bg-[#121212] p-12 text-white lg:flex lg:flex-col lg:justify-between">
+        <div aria-hidden className="absolute -right-32 -top-32 h-96 w-96 rounded-full bg-[#f88828]/25 blur-3xl" />
+        <div aria-hidden className="absolute -bottom-40 left-10 h-80 w-80 rounded-full bg-[#f88828]/10 blur-3xl" />
+        <div className="relative flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl bg-[#f88828] font-black text-[#161616]">O</span><span className="text-lg font-extrabold tracking-wide">OLTIMO <span className="text-[#f88828]">CRM</span></span></div>
+        <div className="relative max-w-md">
+          <h2 className="text-4xl font-extrabold leading-tight tracking-tight">Every lead, visit and rupee — in one place.</h2>
+          <ul className="mt-8 space-y-3 text-white/75">
+            {["Sales pipeline with drag-and-drop stages", "Follow-up reminders so no lead goes cold", "Field attendance, expenses and weekly scores"].map((t) => <li key={t} className="flex items-center gap-3"><span className="grid h-6 w-6 place-items-center rounded-full bg-[#f88828] text-xs font-bold text-[#161616]">✓</span>{t}</li>)}
+          </ul>
+        </div>
+        <p className="relative text-xs text-white/40">Oltimo Lubes &amp; Chemicals Pvt. Ltd. · Staff only</p>
+      </section>
+      <div className="relative flex items-center justify-center px-4 py-12">
+      <div className="absolute right-4 top-4"><ThemeToggle /></div>
+      <div className="w-full max-w-sm crm-card p-8">
         <p className="text-xs font-semibold uppercase tracking-wider text-amber-600">Oltimo</p>
-        <h1 className="mt-1 text-xl font-semibold text-slate-900">Sign in to the CRM</h1>
+        <h1 className="mt-1 text-2xl font-extrabold tracking-tight">Sign in to the CRM</h1>
         <p className="mt-1 text-sm text-slate-500">Use your Oltimo staff account.</p>
 
         {noAccess ? (
@@ -71,7 +86,7 @@ export default function LoginPage() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+                className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm outline-none focus:border-[var(--brand)] focus:ring-4 focus:ring-[#f88828]/15"
               />
             </div>
             <div>
@@ -85,18 +100,19 @@ export default function LoginPage() {
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+                className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm outline-none focus:border-[var(--brand)] focus:ring-4 focus:ring-[#f88828]/15"
               />
             </div>
             <button
               type="submit"
               disabled={busy || loading}
-              className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+              className="h-11 w-full rounded-xl bg-[var(--brand)] px-4 text-sm font-bold text-[#161616] shadow-[0_8px_20px_-10px_rgba(248,136,40,.9)] hover:brightness-105 disabled:opacity-60"
             >
               {busy ? "Signing in…" : "Sign in"}
             </button>
           </form>
         )}
+      </div>
       </div>
     </main>
   );
