@@ -1,23 +1,17 @@
 # Oltimo CRM
 
 Staff dashboard for field operations (replaces the Apps Script MIS dashboard).
-Talks to the Express API in `../backend` and signs in with the same accounts.
+Talks to the Express API in the separate `../commerce/backend` repository and signs in with the same accounts. Run Git commands for the CRM from this `crm/` folder.
 
 ## Setup
 
-1. Backend (`../backend`):
+1. Backend (`../commerce/backend`):
    - add the Trackolap keys to `.env` (see `.env.example`: `TRACKOLAP_API_KEY`, `TRACKOLAP_CID`, …)
    - add the CRM origin to `CORS_ORIGIN`, e.g. `http://localhost:3000,http://localhost:3001`
-   - create the MIS tables, in order:
-     ```
-     npm run db:apply -- src/db/migrations/0007_mis.sql
-     npm run db:apply -- src/db/migrations/0008_mis_settings.sql
-     npm run db:apply -- src/db/migrations/0009_mis_approvals.sql
-     ```
+   - run `npm run build` then `npm start`; startup applies pending migrations
    - add the new permissions to roles: `npm run db:seed` (admins get all of them)
    - optional: email via SMTP (`SMTP_*`, `MAIL_FROM` in `.env`)
-   - optional: Google Sheets for Mittal Sales / Industrial Ajay (`GOOGLE_SA_*` in `.env`,
-     share both sheets with the service-account email as Viewer)
+   - Google Sheets for Mittal Sales / Industrial Ajay: configure Google OAuth in the backend and connect once from CRM Settings. The local guide is `../commerce/backend/GOOGLE_SHEETS_OAUTH.md`.
    - set `MIS_SCHEDULER_ENABLED=true` on exactly one running instance
 2. CRM: copy `.env.example` to `.env.local`, then `npm install` and `npm run dev` (port 3001).
 
