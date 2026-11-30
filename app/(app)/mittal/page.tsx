@@ -49,6 +49,7 @@ const showDay = (d: string) => (/^\d{4}-\d{2}-\d{2}$/.test(d) ? dayLabel(d, { da
 export default function MittalPage() {
   const [forceKey, setForceKey] = useState("");
   const { data, error, loading } = useApiData<Mittal>(`/sales/mittal${forceKey ? `?force=1&k=${forceKey}` : ""}`);
+  const { data: sheetTabs, error: tabsError } = useApiData<{ activeTab: string; tabs: string[] }>("/sales/mittal/tabs");
 
   const [emp, setEmp] = useState("");
   const [month, setMonth] = useState("");
@@ -102,7 +103,7 @@ export default function MittalPage() {
   const rows = filtered.slice((current - 1) * PAGE, current * PAGE);
   const trend = [...(data?.months ?? [])].reverse().slice(-12);
 
-  const select = "rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm";
+  const select = "min-w-0 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-sm text-[var(--foreground)] outline-none focus:border-[var(--brand)]";
   const resetPage = <T,>(fn: (v: T) => void) => (v: T) => {
     fn(v);
     setPage(1);
@@ -130,7 +131,7 @@ export default function MittalPage() {
         <Skeleton className="h-96" />
       ) : !data ? null : (
         <div className="space-y-6">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="grid gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:grid-cols-2 xl:grid-cols-[repeat(4,minmax(0,1fr))_auto] xl:items-end">
             <select aria-label="Salesperson" value={emp} onChange={(e) => resetPage(setEmp)(e.target.value)} className={select}>
               <option value="">All salespeople</option>
               {data.employees.map((e) => (
@@ -143,7 +144,7 @@ export default function MittalPage() {
                 <option key={m.key} value={m.key}>{m.label}</option>
               ))}
             </select>
-            <select aria-label="Customer" value={cust} onChange={(e) => resetPage(setCust)(e.target.value)} className={`${select} max-w-60`}>
+            <select aria-label="Customer" value={cust} onChange={(e) => resetPage(setCust)(e.target.value)} className={select}>
               <option value="">All customers</option>
               {data.customers.map((c) => (
                 <option key={c} value={c}>{c}</option>
@@ -160,7 +161,7 @@ export default function MittalPage() {
             )}
           </div>
 
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
             <StatCard label="Orders" value={filtered.length} />
             <StatCard label="Order value" value={inr(k.value)} />
             <StatCard label="Customer-wise sale" value={inr(k.cw)} sub="orders with a customer" />
@@ -169,7 +170,15 @@ export default function MittalPage() {
             <StatCard label="Dispatch today" value={data.kpis.todaysDispatch} sub={`${data.kpis.todaysOrders} order(s) placed today`} />
           </div>
 
-          <Card title="By salesperson">
+          <Card title="Worksheet tabs" aside={<span className="text-xs text-[var(--muted)]">{sheetTabs ? `${sheetTabs.tabs.length} in this spreadsheet` : "Checking tabs"}</span>}>
+            <div className="space-y-3 p-4 text-sm sm:p-5">
+              <p className="text-[var(--muted)]">Sales totals above include rows from <strong className="text-[var(--foreground)]">{sheetTabs?.activeTab ?? "pending order new"}</strong> only. Other tabs are listed for reference and are not added to these totals.</p>
+              {tabsError ? <p role="alert" className="text-rose-600">Could not load the tab list: {tabsError}</p> : null}
+              {sheetTabs && <div className="flex flex-wrap gap-2">{sheetTabs.tabs.map((name) => <span key={name} className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${name === sheetTabs.activeTab ? "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--foreground)]" : "border-[var(--border)] text-[var(--muted)]"}`}>{name}</span>)}</div>}
+            </div>
+          </Card>
+
+          <Card title="By salesperson" aside={<span className="text-xs text-[var(--muted)]">Scroll sideways for monthly details →</span>}>
             <div className="overflow-x-auto">
               <table className="w-full text-sm tabular-nums" style={{ minWidth: 640 + monthCols.length * 110 }}>
                 <thead>

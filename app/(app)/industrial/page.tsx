@@ -111,7 +111,7 @@ export default function IndustrialPage() {
       ) : (
         <div className="space-y-6">
           {k && (
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 xl:grid-cols-6">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
               <StatCard label="Customers" value={k.numberCustomers} sub={k.customerColumn ? `from "${k.customerColumn}"` : "no customer column"} />
               <StatCard label="Total sale" value={k.salesColumn ? inr(k.totalSale) : "—"} sub={k.salesColumn ? `from "${k.salesColumn}"` : "no sale column found"} />
               <StatCard label="Customer-wise sale" value={k.salesColumn ? inr(k.customerWiseSale) : "—"} sub="rows with a customer" />
@@ -120,6 +120,10 @@ export default function IndustrialPage() {
               ))}
             </div>
           )}
+
+          <p className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm text-[var(--muted)]">
+            Showing <strong className="text-[var(--foreground)]">{data.tabs.length} available worksheet tabs</strong>. Customer and sales totals use <strong className="text-[var(--foreground)]">{data.tabName}</strong> only; choose another tab above to view its figures.
+          </p>
 
           <Card>
             <div className="space-y-3 border-b border-slate-200 p-4">
