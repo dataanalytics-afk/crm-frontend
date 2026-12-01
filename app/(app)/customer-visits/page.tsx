@@ -36,6 +36,7 @@ type Report = {
   activeCustomers: number;
   trackolapCustomers: number;
   customers: CustomerRow[];
+  salespeople: string[];
   notVisited: NotVisited[];
 };
 type Visit = { ts: number; date: string; time: string; endTime: string; minutes: number; employee: string; type: string; remarks: string };
@@ -51,6 +52,7 @@ export default function CustomerVisitsPage() {
   const [days, setDays] = useState(90);
   const [forceKey, setForceKey] = useState("");
   const [mode, setMode] = useState<"visits" | "not">("visits");
+  const [salesperson, setSalesperson] = useState("");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<"visits" | "freq" | "stale">("visits");
   const [repeatOnly, setRepeatOnly] = useState(false);
@@ -58,8 +60,9 @@ export default function CustomerVisitsPage() {
   const [nvSort, setNvSort] = useState<"stale" | "name" | "owner">("stale");
   const [shown, setShown] = useState(PAGE);
 
-  const path = date ? `/sales/customer-visits?date=${date}&days=${days}${forceKey ? `&force=1&k=${forceKey}` : ""}` : null;
-  const { data, error, loading } = useApiData<Report>(path);
+  const path = date ? `/sales/customer-visits?date=${date}&days=${days}${mode === "visits" && salesperson ? `&employee=${encodeURIComponent(salesperson)}` : ""}${forceKey ? `&force=1&k=${forceKey}` : ""}` : null;
+  const { data: loaded, error, loading } = useApiData<Report>(path);
+  const data = loading ? undefined : loaded;
 
   const q = query.trim().toLowerCase();
 
@@ -88,12 +91,12 @@ export default function CustomerVisitsPage() {
         subtitle="How often each customer is visited, and who hasn't been visited"
         actions={
           <>
-            <DateField id="cv-date" label="Up to" value={date} max={today || undefined} onChange={(d) => { setPicked(d); setShown(PAGE); }} />
+            <DateField id="cv-date" label="Up to" value={date} max={today || undefined} onChange={(d) => { setPicked(d); setSalesperson(""); setShown(PAGE); }} />
             <label className="flex items-center gap-2 text-sm text-slate-600">
               Period
               <select
                 value={days}
-                onChange={(e) => { setDays(Number(e.target.value)); setShown(PAGE); }}
+                onChange={(e) => { setDays(Number(e.target.value)); setSalesperson(""); setShown(PAGE); }}
                 className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
               >
                 {[30, 60, 90, 180, 365].map((d) => (
@@ -125,7 +128,7 @@ export default function CustomerVisitsPage() {
             <StatCard label="Visits" value={data?.totalVisits ?? "—"} sub="completed" />
             <StatCard label="Repeat customers" value={data?.repeatCustomers ?? "—"} sub="2 or more visits" />
             <StatCard label="Visits / customer" value={data?.avgVisitsPerCustomer ?? "—"} />
-            <StatCard label="Not visited" value={data?.notVisited.length ?? "—"} sub={data ? `of ${data.activeCustomers} active customers` : undefined} />
+            <StatCard label="Not visited" value={data?.notVisited.length ?? "—"} sub={data ? `all owners · of ${data.activeCustomers} active customers` : undefined} />
           </>
         )}
       </div>
@@ -169,6 +172,13 @@ export default function CustomerVisitsPage() {
         </label>
         {mode === "visits" ? (
           <>
+            <label className="flex items-center gap-2 text-sm text-slate-600">
+              Salesperson
+              <select aria-label="Filter visits by salesperson" value={salesperson} onChange={(e) => { setSalesperson(e.target.value); setShown(PAGE); }} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                <option value="">All salespeople</option>
+                {(loaded?.salespeople ?? []).map((name) => <option key={name} value={name}>{name}</option>)}
+              </select>
+            </label>
             <select aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
               <option value="visits">Most visits</option>
               <option value="freq">Most frequent</option>
@@ -206,9 +216,9 @@ export default function CustomerVisitsPage() {
             ))}
           </div>
         ) : list.length === 0 ? (
-          <EmptyState title={q ? "No customer matches your search" : mode === "visits" ? "No visits in this period" : "Every active customer was visited"} />
+          <EmptyState title={q ? "No customer matches your search" : mode === "visits" ? salesperson ? `No visits by ${salesperson} in this period` : "No visits in this period" : "Every active customer was visited"} />
         ) : mode === "visits" ? (
-          <VisitedTable rows={visited.slice(0, shown)} date={data!.to} days={data!.days} />
+          <VisitedTable key={`${data!.to}-${data!.days}-${salesperson}`} rows={visited.slice(0, shown)} date={data!.to} days={data!.days} salesperson={salesperson} />
         ) : (
           <NotVisitedTable rows={notVisited.slice(0, shown)} historyFrom={data!.oldestDay} />
         )}
@@ -222,7 +232,7 @@ export default function CustomerVisitsPage() {
   );
 }
 
-function VisitedTable({ rows, date, days }: { rows: CustomerRow[]; date: string; days: number }) {
+function VisitedTable({ rows, date, days, salesperson }: { rows: CustomerRow[]; date: string; days: number; salesperson: string }) {
   const [open, setOpen] = useState<string | null>(null);
   const [details, setDetails] = useState<Record<string, Visit[] | string>>({});
 
@@ -231,7 +241,7 @@ function VisitedTable({ rows, date, days }: { rows: CustomerRow[]; date: string;
     setOpen(next);
     if (!next || details[next]) return;
     try {
-      const list = await api<Visit[]>(`/sales/customer-visits/${encodeURIComponent(key)}?date=${date}&days=${days}`);
+      const list = await api<Visit[]>(`/sales/customer-visits/${encodeURIComponent(key)}?date=${date}&days=${days}${salesperson ? `&employee=${encodeURIComponent(salesperson)}` : ""}`);
       setDetails((d) => ({ ...d, [key]: list }));
     } catch (err) {
       setDetails((d) => ({ ...d, [key]: errorMessage(err, "Could not load visits") }));
