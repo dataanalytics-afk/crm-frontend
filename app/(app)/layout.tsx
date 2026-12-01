@@ -43,17 +43,13 @@ const NAV: { group: string; items: NavItem[] }[] = [
   },
 ];
 
-const COLLAPSE_KEY = "crm_sidebar_collapsed";
-
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const { user, loading, can, logout } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const [collapsed, setCollapsed] = useState(() => {
-    try { return typeof window !== "undefined" && localStorage.getItem(COLLAPSE_KEY) === "1"; } catch { return false; }
-  });
+  const [sidebarExpanded, setSidebarExpanded] = useState(false);
   const [lastPath, setLastPath] = useState(pathname);
   if (lastPath !== pathname) { setLastPath(pathname); if (menuOpen) setMenuOpen(false); }
 
@@ -78,7 +74,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const toggleCollapsed = () => setCollapsed((v) => { try { localStorage.setItem(COLLAPSE_KEY, v ? "0" : "1"); } catch { /* ignore */ } return !v; });
   const closePalette = useCallback(() => setPaletteOpen(false), []);
   const sections = useMemo(() => NAV.map((s) => ({ ...s, items: s.items.filter((i) => !i.permission || can(i.permission)) })).filter((s) => s.items.length), [can]);
   const pages = useMemo(() => sections.flatMap((s) => s.items), [sections]);
@@ -99,7 +94,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const current = pages.find((p) => isActive(p.href));
   const name = [user.firstName, user.lastName].filter(Boolean).join(" ") || user.email;
   const initials = name.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
-  const wide = !collapsed;
+  const wide = sidebarExpanded;
 
   const sidebar = (mobile: boolean) => (
     <div className="flex h-full flex-col">
@@ -129,7 +124,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         ))}
       </nav>
       <div className="border-t border-white/5 p-3">
-        {!mobile && <button type="button" onClick={toggleCollapsed} className={`crm-nav-link w-full ${!wide ? "justify-center !px-0" : ""}`} aria-label={wide ? "Collapse sidebar" : "Expand sidebar"}><Icon name="collapse" className={wide ? "" : "rotate-180"} />{wide && <span>Collapse</span>}</button>}
         <button type="button" onClick={() => void logout().then(() => router.replace("/login"))} className={`crm-nav-link w-full hover:!text-[#fda4af] ${!wide && !mobile ? "justify-center !px-0" : ""}`} title="Sign out"><Icon name="logout" />{(wide || mobile) && <span>Sign out</span>}</button>
       </div>
     </div>
@@ -138,7 +132,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen lg:flex">
       {/* Desktop sidebar */}
-      <aside className={`sticky top-0 hidden h-screen shrink-0 bg-[var(--sidebar)] transition-[width] duration-300 ease-out lg:block ${wide ? "w-64" : "w-[76px]"}`}>{sidebar(false)}</aside>
+      <aside className={`sticky top-0 hidden h-screen shrink-0 bg-[var(--sidebar)] transition-[width] duration-200 ease-out lg:block ${wide ? "w-64" : "w-[76px]"}`} onMouseEnter={() => setSidebarExpanded(true)} onMouseLeave={() => setSidebarExpanded(false)} onFocus={() => setSidebarExpanded(true)} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setSidebarExpanded(false); }} aria-label="Sidebar">{sidebar(false)}</aside>
 
       {/* Mobile drawer */}
       <div className={`fixed inset-0 z-50 bg-black/50 transition-opacity lg:hidden ${menuOpen ? "opacity-100" : "pointer-events-none opacity-0"}`} onClick={() => setMenuOpen(false)} aria-hidden />
@@ -159,7 +153,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <span className="ml-1 hidden h-9 w-9 place-items-center rounded-full bg-[var(--brand-soft)] text-xs font-extrabold text-[var(--brand-strong)] dark:text-[var(--brand)] sm:grid" title={`${name} · ${user.email}`}>{initials}</span>
         </header>
 
-        <main key={pathname} className="crm-page min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</main>
+        <main key={pathname} className="crm-page min-w-0 flex-1 px-4 py-5 sm:px-6 lg:px-6 lg:py-6">{children}</main>
       </div>
 
       <CommandPalette open={paletteOpen} onClose={closePalette} pages={pages} />

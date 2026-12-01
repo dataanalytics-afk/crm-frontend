@@ -67,9 +67,11 @@ input, select, textarea { accent-color: var(--brand); }
 
 table { font-variant-numeric: tabular-nums; }
 thead th { position: sticky; top: 0; z-index: 1; background: var(--surface-2); }
+.rounded-xl { border-radius: 10px; }
+.rounded-2xl { border-radius: 12px; }
 
 @layer components {
-  .crm-card { border: 1px solid var(--border); border-radius: 16px; background: var(--surface); box-shadow: var(--shadow); }
+  .crm-card { border: 1px solid var(--border); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow); }
   .crm-nav-link { display: flex; align-items: center; gap: .75rem; min-height: 40px; padding: 0 .75rem; border-radius: 10px; font-size: .875rem; font-weight: 600; color: var(--sidebar-fg); transition: background-color 150ms ease, color 150ms ease; white-space: nowrap; }
   .crm-nav-link:hover { background: rgb(255 255 255 / .06); color: #fff; }
   .crm-nav-link[aria-current="page"] { background: var(--brand); color: #161616; }

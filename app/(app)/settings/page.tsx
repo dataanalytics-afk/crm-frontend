@@ -101,19 +101,26 @@ function GoogleSheetsConnection({ canEdit }: { canEdit: boolean }) {
       setBusy(false);
     }
   }
-  return <div className="mb-5"><Card>
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <h2 className="font-semibold">Google Sheets</h2>
-        <p className="text-sm text-slate-600">Mittal Sales and Industrial Ajay · read-only</p>
-        <p className="mt-1 text-sm">{!canEdit ? "An admin with the mis:settings permission must connect Google Sheets." : loading ? "Checking connection…" : data?.connected ? `Connected as ${data.email}` : data?.configured ? "Not connected" : "Backend OAuth settings are missing"}</p>
+  return <div className="mb-5"><Card title="Google Sheets connection">
+    <div className="flex flex-col gap-4 p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
+      <div className="min-w-0 space-y-2">
+        <p className="text-sm text-[var(--muted)]">Read-only access for Mittal Sales and Industrial Ajay.</p>
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className={`inline-flex items-center gap-2 rounded-lg border px-2.5 py-1 font-semibold ${data?.connected ? "border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-200" : "border-[var(--border)] bg-[var(--surface-2)] text-[var(--muted)]"}`}>
+            <span className={`h-2 w-2 rounded-full ${data?.connected ? "bg-emerald-500" : "bg-amber-500"}`} />
+            {loading ? "Checking connection" : data?.connected ? "Connected" : data?.configured ? "Not connected" : "Setup required"}
+          </span>
+          {data?.connected && data.email && <span className="break-all text-[var(--foreground)]">{data.email}</span>}
+        </div>
+        {!canEdit && <p className="text-xs text-[var(--muted)]">An admin can manage this connection.</p>}
+        {canEdit && !loading && !data?.configured && <p className="text-xs text-[var(--muted)]">Add the Google OAuth settings in the backend to enable connection.</p>}
       </div>
-      {canEdit && <div className="flex gap-2">
-        <Button onClick={reload} disabled={loading}>Refresh status</Button>
-        <Button onClick={() => void connect()} disabled={busy || !data?.configured}>{busy ? "Opening Google…" : data?.connected ? "Reconnect" : "Connect Google Sheets"}</Button>
+      {canEdit && <div className="flex shrink-0 flex-wrap gap-2">
+        <Button onClick={reload} disabled={loading || busy}>Refresh status</Button>
+        <Button variant="primary" onClick={() => void connect()} disabled={busy || !data?.configured}>{busy ? "Opening Google…" : data?.connected ? "Reconnect" : "Connect Google Sheets"}</Button>
       </div>}
     </div>
-    {(error || connectError) && <p role="alert" className="mt-3 text-sm text-rose-700">{error || connectError}</p>}
+    {(error || connectError) && <p role="alert" className="mx-4 mb-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700 sm:mx-5">{error || connectError}</p>}
   </Card></div>;
 }
 
@@ -186,7 +193,7 @@ function SettingsForm({
   const select = "rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm disabled:bg-slate-50";
 
   return (
-    <div className="max-w-2xl space-y-6">
+    <div className="max-w-5xl space-y-5">
       <form onSubmit={save}>
         <Card title="Travel allowance">
           <div className="space-y-4 p-4">
