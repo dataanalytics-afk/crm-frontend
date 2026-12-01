@@ -141,13 +141,7 @@ export default function MittalPage() {
         </p>
       )}
 
-      <Card title="Worksheet tabs" aside={<span className="text-xs text-[var(--muted)]">{sheetTabs ? `${sheetTabs.tabs.length} in this spreadsheet` : "Checking tabs"}</span>}>
-        <div className="space-y-3 p-4 text-sm sm:p-5">
-          <p className="text-[var(--muted)]">The sales report below uses <strong className="text-[var(--foreground)]">{activeTab}</strong>. Select another tab to view its rows beneath the report.</p>
-          {tabsError ? <p role="alert" className="text-rose-600">Could not load the tab list: {tabsError}</p> : null}
-          {sheetTabs && <div className="flex flex-wrap gap-2" role="group" aria-label="Mittal worksheet tabs">{sheetTabs.tabs.map((name) => <button type="button" key={name} onClick={() => setTab(name)} aria-pressed={selectedTab === name} className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${selectedTab === name ? "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--foreground)]" : "border-[var(--border)] text-[var(--muted)] hover:bg-[var(--surface-2)]"}`}>{name}</button>)}</div>}
-        </div>
-      </Card>
+      {tabsError && <p role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">Could not load the tab list: {tabsError}</p>}
 
       <div className="mt-5">
 
