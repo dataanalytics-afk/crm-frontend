@@ -120,15 +120,22 @@ export default function MittalPage() {
     <>
       <PageHeader
         title="Mittal sales"
-        subtitle={showingOrders && data ? `Orders from "${activeTab}" · updated ${new Date(data.lastUpdated).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}` : `Read-only view of the Mittal workbook · ${selectedTab}`}
+        subtitle={data ? `Sales report from "${activeTab}" · updated ${new Date(data.lastUpdated).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}` : `Sales report from "${activeTab}"`}
         actions={
-          <Button onClick={() => setForceKey(String(Date.now()))} disabled={showingOrders ? loading : tabLoading}>
-            {(showingOrders ? loading : tabLoading) ? "Loading…" : "Refresh"}
-          </Button>
+          <div className="flex flex-wrap items-center gap-3">
+            {sheetTabs && <label className="flex items-center gap-2 text-sm text-[var(--muted)]">Sheet tab
+              <select value={selectedTab} onChange={(event) => setTab(event.target.value)} className="max-w-52 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--foreground)]">
+                {sheetTabs.tabs.map((name) => <option key={name} value={name}>{name}</option>)}
+              </select>
+            </label>}
+            <Button onClick={() => setForceKey(String(Date.now()))} disabled={loading || tabLoading}>
+              {loading || tabLoading ? "Loading…" : "Refresh"}
+            </Button>
+          </div>
         }
       />
 
-      {showingOrders && error && (
+      {error && (
         <p role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
           {error}
         </p>
@@ -136,18 +143,12 @@ export default function MittalPage() {
 
       <Card title="Worksheet tabs" aside={<span className="text-xs text-[var(--muted)]">{sheetTabs ? `${sheetTabs.tabs.length} in this spreadsheet` : "Checking tabs"}</span>}>
         <div className="space-y-3 p-4 text-sm sm:p-5">
-          <p className="text-[var(--muted)]">Select a tab to view its rows. Sales totals are calculated only from <strong className="text-[var(--foreground)]">{activeTab}</strong>; other tabs are shown as read-only tables.</p>
+          <p className="text-[var(--muted)]">The sales report below uses <strong className="text-[var(--foreground)]">{activeTab}</strong>. Select another tab to view its rows beneath the report.</p>
           {tabsError ? <p role="alert" className="text-rose-600">Could not load the tab list: {tabsError}</p> : null}
           {sheetTabs && <div className="flex flex-wrap gap-2" role="group" aria-label="Mittal worksheet tabs">{sheetTabs.tabs.map((name) => <button type="button" key={name} onClick={() => setTab(name)} aria-pressed={selectedTab === name} className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${selectedTab === name ? "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--foreground)]" : "border-[var(--border)] text-[var(--muted)] hover:bg-[var(--surface-2)]"}`}>{name}</button>)}</div>}
         </div>
       </Card>
 
-      {!showingOrders ? (
-        <div className="mt-5">
-          {tabError && <p role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{tabError}</p>}
-          {tabError ? null : tabLoading || !tabData || tabData.tabName !== selectedTab ? <Skeleton className="h-96" /> : <MittalTabViewer key={selectedTab} data={tabData} />}
-        </div>
-      ) : (
       <div className="mt-5">
 
       {loading && !data ? (
@@ -310,7 +311,10 @@ export default function MittalPage() {
         </div>
       )}
       </div>
-      )}
+      {!showingOrders && <div className="mt-6">
+        {tabError && <p role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{tabError}</p>}
+        {tabError ? null : tabLoading || !tabData || tabData.tabName !== selectedTab ? <Skeleton className="h-96" /> : <MittalTabViewer key={selectedTab} data={tabData} />}
+      </div>}
     </>
   );
 }
