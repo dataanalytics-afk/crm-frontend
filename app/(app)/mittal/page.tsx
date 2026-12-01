@@ -34,6 +34,7 @@ type Mittal = {
   orders: Order[];
   lastUpdated: string;
 };
+type MittalTab = { tabName: string; headers: string[]; rows: string[][]; rowCount: number; lastUpdated: string };
 
 const PAGE = 50;
 const MONTH_COLUMNS = 6;
@@ -48,8 +49,14 @@ const showDay = (d: string) => (/^\d{4}-\d{2}-\d{2}$/.test(d) ? dayLabel(d, { da
 
 export default function MittalPage() {
   const [forceKey, setForceKey] = useState("");
+  const [tab, setTab] = useState("");
   const { data, error, loading } = useApiData<Mittal>(`/sales/mittal${forceKey ? `?force=1&k=${forceKey}` : ""}`);
   const { data: sheetTabs, error: tabsError } = useApiData<{ activeTab: string; tabs: string[] }>("/sales/mittal/tabs");
+  const activeTab = sheetTabs?.activeTab ?? "pending order new";
+  const selectedTab = tab || activeTab;
+  const showingOrders = selectedTab === activeTab;
+  const tabPath = showingOrders ? null : `/sales/mittal/tab?tab=${encodeURIComponent(selectedTab)}${forceKey ? `&force=1&k=${forceKey}` : ""}`;
+  const { data: tabData, error: tabError, loading: tabLoading } = useApiData<MittalTab>(tabPath);
 
   const [emp, setEmp] = useState("");
   const [month, setMonth] = useState("");
@@ -113,19 +120,35 @@ export default function MittalPage() {
     <>
       <PageHeader
         title="Mittal sales"
-        subtitle={data ? `Live from the "pending order new" sheet · updated ${new Date(data.lastUpdated).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}` : "Orders, payments and outstanding"}
+        subtitle={showingOrders && data ? `Orders from "${activeTab}" · updated ${new Date(data.lastUpdated).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}` : `Read-only view of the Mittal workbook · ${selectedTab}`}
         actions={
-          <Button onClick={() => setForceKey(String(Date.now()))} disabled={loading}>
-            {loading ? "Loading…" : "Refresh"}
+          <Button onClick={() => setForceKey(String(Date.now()))} disabled={showingOrders ? loading : tabLoading}>
+            {(showingOrders ? loading : tabLoading) ? "Loading…" : "Refresh"}
           </Button>
         }
       />
 
-      {error && (
+      {showingOrders && error && (
         <p role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
           {error}
         </p>
       )}
+
+      <Card title="Worksheet tabs" aside={<span className="text-xs text-[var(--muted)]">{sheetTabs ? `${sheetTabs.tabs.length} in this spreadsheet` : "Checking tabs"}</span>}>
+        <div className="space-y-3 p-4 text-sm sm:p-5">
+          <p className="text-[var(--muted)]">Select a tab to view its rows. Sales totals are calculated only from <strong className="text-[var(--foreground)]">{activeTab}</strong>; other tabs are shown as read-only tables.</p>
+          {tabsError ? <p role="alert" className="text-rose-600">Could not load the tab list: {tabsError}</p> : null}
+          {sheetTabs && <div className="flex flex-wrap gap-2" role="group" aria-label="Mittal worksheet tabs">{sheetTabs.tabs.map((name) => <button type="button" key={name} onClick={() => setTab(name)} aria-pressed={selectedTab === name} className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${selectedTab === name ? "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--foreground)]" : "border-[var(--border)] text-[var(--muted)] hover:bg-[var(--surface-2)]"}`}>{name}</button>)}</div>}
+        </div>
+      </Card>
+
+      {!showingOrders ? (
+        <div className="mt-5">
+          {tabError && <p role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{tabError}</p>}
+          {tabError ? null : tabLoading || !tabData || tabData.tabName !== selectedTab ? <Skeleton className="h-96" /> : <MittalTabViewer key={selectedTab} data={tabData} />}
+        </div>
+      ) : (
+      <div className="mt-5">
 
       {loading && !data ? (
         <Skeleton className="h-96" />
@@ -169,14 +192,6 @@ export default function MittalPage() {
             <StatCard label="Payments received" value={inr(k.paid)} />
             <StatCard label="Dispatch today" value={data.kpis.todaysDispatch} sub={`${data.kpis.todaysOrders} order(s) placed today`} />
           </div>
-
-          <Card title="Worksheet tabs" aside={<span className="text-xs text-[var(--muted)]">{sheetTabs ? `${sheetTabs.tabs.length} in this spreadsheet` : "Checking tabs"}</span>}>
-            <div className="space-y-3 p-4 text-sm sm:p-5">
-              <p className="text-[var(--muted)]">Sales totals above include rows from <strong className="text-[var(--foreground)]">{sheetTabs?.activeTab ?? "pending order new"}</strong> only. Other tabs are listed for reference and are not added to these totals.</p>
-              {tabsError ? <p role="alert" className="text-rose-600">Could not load the tab list: {tabsError}</p> : null}
-              {sheetTabs && <div className="flex flex-wrap gap-2">{sheetTabs.tabs.map((name) => <span key={name} className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${name === sheetTabs.activeTab ? "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--foreground)]" : "border-[var(--border)] text-[var(--muted)]"}`}>{name}</span>)}</div>}
-            </div>
-          </Card>
 
           <Card title="By salesperson" aside={<span className="text-xs text-[var(--muted)]">Scroll sideways for monthly details →</span>}>
             <div className="overflow-x-auto">
@@ -294,6 +309,42 @@ export default function MittalPage() {
           </Card>
         </div>
       )}
+      </div>
+      )}
     </>
   );
+}
+
+function MittalTabViewer({ data }: { data: MittalTab }) {
+  const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
+  const rows = useMemo(() => {
+    const needle = query.trim().toLocaleLowerCase();
+    return needle ? data.rows.filter((row) => row.some((cell) => cell.toLocaleLowerCase().includes(needle))) : data.rows;
+  }, [data.rows, query]);
+  const pages = Math.max(1, Math.ceil(rows.length / PAGE));
+  const current = Math.min(page, pages);
+  return <Card title={data.tabName} aside={<span className="text-xs text-[var(--muted)]">{data.rowCount.toLocaleString("en-IN")} rows · {data.headers.length} columns</span>}>
+    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] p-4">
+      <input type="search" aria-label="Search selected worksheet" placeholder="Search this tab" value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} className="w-full max-w-sm rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm" />
+      <span className="text-xs text-[var(--muted)]">{rows.length.toLocaleString("en-IN")} matching rows · refreshed {new Date(data.lastUpdated).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}</span>
+    </div>
+    {rows.length === 0 ? <EmptyState title={query ? "No rows match your search" : "This worksheet has no rows"} /> : <div className="overflow-x-auto">
+      <table className="w-full text-sm" style={{ minWidth: Math.max(700, data.headers.length * 145) }}>
+        <thead><tr className="border-b border-[var(--border)] text-left text-[11px] font-semibold uppercase tracking-wide text-[var(--muted)]">
+          {data.headers.map((header, i) => <th key={i} className="whitespace-nowrap px-3 py-2.5">{header}</th>)}
+        </tr></thead>
+        <tbody className="divide-y divide-[var(--border)]">
+          {rows.slice((current - 1) * PAGE, current * PAGE).map((row, i) => <tr key={`${current}-${i}`} className="align-top">
+            {data.headers.map((_, column) => <td key={column} className="max-w-72 whitespace-pre-wrap break-words px-3 py-2 text-[var(--foreground)]">{row[column] || "—"}</td>)}
+          </tr>)}
+        </tbody>
+      </table>
+    </div>}
+    {pages > 1 && <div className="flex items-center justify-center gap-3 border-t border-[var(--border)] p-3 text-sm">
+      <Button onClick={() => setPage(current - 1)} disabled={current <= 1}>Previous</Button>
+      <span className="text-[var(--muted)]">Page {current} of {pages}</span>
+      <Button onClick={() => setPage(current + 1)} disabled={current >= pages}>Next</Button>
+    </div>}
+  </Card>;
 }
