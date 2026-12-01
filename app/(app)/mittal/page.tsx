@@ -120,7 +120,7 @@ export default function MittalPage() {
     <>
       <PageHeader
         title="Mittal sales"
-        subtitle={data ? `Sales report from "${activeTab}" · updated ${new Date(data.lastUpdated).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}` : `Sales report from "${activeTab}"`}
+        subtitle={showingOrders ? (data ? `Sales report from "${activeTab}" · updated ${new Date(data.lastUpdated).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}` : `Sales report from "${activeTab}"`) : `Report from "${selectedTab}"`}
         actions={
           <div className="flex flex-wrap items-center gap-3">
             {sheetTabs && <label className="flex items-center gap-2 text-sm text-[var(--muted)]">Sheet tab
@@ -135,7 +135,7 @@ export default function MittalPage() {
         }
       />
 
-      {error && (
+      {showingOrders && error && (
         <p role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
           {error}
         </p>
@@ -143,7 +143,7 @@ export default function MittalPage() {
 
       {tabsError && <p role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">Could not load the tab list: {tabsError}</p>}
 
-      <div className="mt-5">
+      {showingOrders && <div className="mt-5">
 
       {loading && !data ? (
         <Skeleton className="h-96" />
@@ -304,7 +304,7 @@ export default function MittalPage() {
           </Card>
         </div>
       )}
-      </div>
+      </div>}
       {!showingOrders && <div className="mt-6">
         {tabError && <p role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{tabError}</p>}
         {tabError ? null : tabLoading || !tabData || tabData.tabName !== selectedTab ? <Skeleton className="h-96" /> : <MittalTabViewer key={selectedTab} data={tabData} />}
@@ -322,7 +322,21 @@ function MittalTabViewer({ data }: { data: MittalTab }) {
   }, [data.rows, query]);
   const pages = Math.max(1, Math.ceil(rows.length / PAGE));
   const current = Math.min(page, pages);
-  return <Card title={data.tabName} aside={<span className="text-xs text-[var(--muted)]">{data.rowCount.toLocaleString("en-IN")} rows · {data.headers.length} columns</span>}>
+  const customerColumn = data.headers.findIndex((header) => /customer|party|client/i.test(header) && !/type|status/i.test(header));
+  const amountColumn = data.headers.findIndex((header) => /^(?:total\s+)?(?:sale|sales|amount|order value|bill amount|payment received|received|outstanding|pending amount|invoice value)$/i.test(header.trim()));
+  const customers = customerColumn < 0 ? null : new Set(data.rows.map((row) => row[customerColumn]?.trim()).filter(Boolean)).size;
+  const amount = amountColumn < 0 ? null : data.rows.reduce((sum, row) => {
+    const value = row[amountColumn]?.trim() ?? "";
+    const number = Number(value.replace(/[₹,\s]/g, ""));
+    return sum + (value && Number.isFinite(number) ? number : 0);
+  }, 0);
+  return <div className="space-y-6">
+    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <StatCard label="Records" value={data.rowCount.toLocaleString("en-IN")} sub={`in ${data.tabName}`} />
+      {customers !== null && <StatCard label="Customers" value={customers.toLocaleString("en-IN")} sub={`from ${data.headers[customerColumn]}`} />}
+      {amount !== null && <StatCard label={`Total ${data.headers[amountColumn]}`} value={inr(amount)} sub={`from ${data.tabName}`} />}
+    </div>
+    <Card title={data.tabName} aside={<span className="text-xs text-[var(--muted)]">{data.rowCount.toLocaleString("en-IN")} rows · {data.headers.length} columns</span>}>
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] p-4">
       <input type="search" aria-label="Search selected worksheet" placeholder="Search this tab" value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} className="w-full max-w-sm rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm" />
       <span className="text-xs text-[var(--muted)]">{rows.length.toLocaleString("en-IN")} matching rows · refreshed {new Date(data.lastUpdated).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}</span>
@@ -344,5 +358,6 @@ function MittalTabViewer({ data }: { data: MittalTab }) {
       <span className="text-[var(--muted)]">Page {current} of {pages}</span>
       <Button onClick={() => setPage(current + 1)} disabled={current >= pages}>Next</Button>
     </div>}
-  </Card>;
+    </Card>
+  </div>;
 }
