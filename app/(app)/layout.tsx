@@ -22,6 +22,7 @@ const NAV: { group: string; items: NavItem[] }[] = [
       { href: "/customer-visits", label: "Customer visits", icon: "pin", permission: "sales:read" },
       { href: "/mittal", label: "Mittal sales", icon: "sheet", permission: "sales:read" },
       { href: "/industrial", label: "Industrial Ajay", icon: "factory", permission: "sales:read" },
+      { href: "/industrial-lalit", label: "Industrial Lalit", icon: "factory", permission: "sales:read" },
     ],
   },
   {

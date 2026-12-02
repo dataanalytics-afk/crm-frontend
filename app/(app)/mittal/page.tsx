@@ -20,7 +20,7 @@ type Order = {
   previousPending: string;
   previousPendingPaid: boolean;
   paymentReceived: number;
-  outstanding: number;
+  outstanding: number | null;
   approval: string;
   remarks: string;
   currentStatus: string;
@@ -32,6 +32,7 @@ type Mittal = {
   customers: string[];
   dispatchStatuses: { status: string; count: number }[];
   orders: Order[];
+  today: string;
   lastUpdated: string;
 };
 type MittalTab = { tabName: string; headers: string[]; rows: string[][]; rowCount: number; lastUpdated: string };
@@ -81,7 +82,7 @@ export default function MittalPage() {
     let value = 0, out = 0, paid = 0, cw = 0;
     for (const o of filtered) {
       value += o.orderValue;
-      out += o.outstanding;
+      out += o.outstanding ?? 0;
       paid += o.paymentReceived;
       if (o.customer) cw += o.orderValue;
     }
@@ -94,7 +95,7 @@ export default function MittalPage() {
       const e = m.get(o.employee) ?? { orders: 0, value: 0, out: 0, paid: 0, monthly: {} };
       e.orders++;
       e.value += o.orderValue;
-      e.out += o.outstanding;
+      e.out += o.outstanding ?? 0;
       e.paid += o.paymentReceived;
       if (o.dateISO) e.monthly[o.dateISO.slice(0, 7)] = (e.monthly[o.dateISO.slice(0, 7)] ?? 0) + o.orderValue;
       m.set(o.employee, e);
@@ -183,9 +184,9 @@ export default function MittalPage() {
             <StatCard label="Orders" value={filtered.length} />
             <StatCard label="Order value" value={inr(k.value)} />
             <StatCard label="Customer-wise sale" value={inr(k.cw)} sub="orders with a customer" />
-            <StatCard label="Outstanding" value={inr(k.out)} />
+            <StatCard label="Outstanding" value={filtered.some((o) => o.outstanding !== null) ? inr(k.out) : "—"} sub={filtered.some((o) => o.outstanding !== null) ? "from the Outstanding column" : "No outstanding values in this sheet"} />
             <StatCard label="Payments received" value={inr(k.paid)} />
-            <StatCard label="Dispatch today" value={data.kpis.todaysDispatch} sub={`${data.kpis.todaysOrders} order(s) placed today`} />
+            <StatCard label="Dispatch date today" value={filtered.filter((o) => o.dispatchDate === data.today).length} sub={`${filtered.filter((o) => o.dateISO === data.today).length} order(s) placed today · based on sheet dates`} />
           </div>
 
           <Card title="By salesperson" aside={<span className="text-xs text-[var(--muted)]">Scroll sideways for monthly details →</span>}>
@@ -213,7 +214,7 @@ export default function MittalPage() {
                       {monthCols.map((m) => (
                         <td key={m.key} className="px-4 py-2 text-right text-slate-700">{e.monthly[m.key] ? inr(e.monthly[m.key]) : "—"}</td>
                       ))}
-                      <td className="px-4 py-2 text-right">{inr(e.out)}</td>
+                      <td className="px-4 py-2 text-right">{filtered.some((o) => o.employee === name && o.outstanding !== null) ? inr(e.out) : "—"}</td>
                       <td className="px-4 py-2 text-right">{inr(e.paid)}</td>
                       <td className="px-4 py-2"><Badge tone={tone(approvalOf(name))}>{approvalOf(name)}</Badge></td>
                     </tr>

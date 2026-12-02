@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { usePathname } from "next/navigation";
 import { useApiData } from "@/lib/hooks";
 import { inr } from "@/lib/mis";
 import { Button, Card, EmptyState, PageHeader, Skeleton, StatCard } from "@/components/ui";
@@ -27,7 +28,8 @@ type TabData = {
 const PAGE = 50;
 
 export default function IndustrialPage() {
-  const [tab, setTab] = useState<string | null>(null);
+  const isLalitPage = usePathname() === "/industrial-lalit";
+  const [tab, setTab] = useState<string | null>(isLalitPage ? "Lalit Mohan" : null);
   const [forceKey, setForceKey] = useState("");
   const [colFilters, setColFilters] = useState<Record<string, string>>({});
   const [query, setQuery] = useState("");
@@ -73,11 +75,11 @@ export default function IndustrialPage() {
   return (
     <>
       <PageHeader
-        title="Industrial Ajay"
+        title={isLalitPage ? "Industrial Lalit" : "Industrial Ajay"}
         subtitle={data?.tabName ? `Tab "${data.tabName}" · ${data.rows.length} records, newest first` : "Read-only view of the Industrial Ajay sheet"}
         actions={
           <>
-            {data && data.tabs.length > 0 && (
+            {!isLalitPage && data && data.tabs.length > 0 && (
               <label className="flex items-center gap-2 text-sm text-slate-600">
                 Sheet tab
                 <select value={data.tabName} onChange={(e) => switchTab(e.target.value)} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
