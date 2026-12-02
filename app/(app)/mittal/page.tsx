@@ -184,7 +184,7 @@ export default function MittalPage() {
             <StatCard label="Orders" value={filtered.length} />
             <StatCard label="Order value" value={inr(k.value)} />
             <StatCard label="Customer-wise sale" value={inr(k.cw)} sub="orders with a customer" />
-            <StatCard label="Outstanding" value={inr(k.out)} sub="payments received − order value" />
+            <StatCard label="Outstanding" value={inr(k.out)} sub="order value − payments received" />
             <StatCard label="Payments received" value={inr(k.paid)} />
             <StatCard label="Dispatch date today" value={filtered.filter((o) => o.dispatchDate === data.today).length} sub={`${filtered.filter((o) => o.dateISO === data.today).length} order(s) placed today · based on sheet dates`} />
           </div>
