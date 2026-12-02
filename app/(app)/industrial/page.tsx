@@ -29,7 +29,8 @@ const PAGE = 50;
 
 export default function IndustrialPage() {
   const isLalitPage = usePathname() === "/industrial-lalit";
-  const [tab, setTab] = useState<string | null>(isLalitPage ? "Lalit Mohan" : null);
+  const [tab, setTab] = useState<string | null>(null);
+  const selectedTab = isLalitPage ? "Lalit Mohan" : tab;
   const [forceKey, setForceKey] = useState("");
   const [colFilters, setColFilters] = useState<Record<string, string>>({});
   const [query, setQuery] = useState("");
@@ -37,14 +38,14 @@ export default function IndustrialPage() {
   const [page, setPage] = useState(1);
 
   const params = new URLSearchParams();
-  if (tab) params.set("tab", tab);
+  if (selectedTab) params.set("tab", selectedTab);
   if (forceKey) {
     params.set("force", "1");
     params.set("k", forceKey);
   }
   const qs = params.toString();
   const { data: loaded, error, loading } = useApiData<TabData>(`/sales/industrial${qs ? `?${qs}` : ""}`);
-  const data = !tab || loaded?.tabName === tab ? loaded : undefined;
+  const data = !selectedTab || loaded?.tabName === selectedTab ? loaded : undefined;
 
   function switchTab(name: string) {
     setTab(name);

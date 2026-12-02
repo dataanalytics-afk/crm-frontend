@@ -91,7 +91,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     );
   }
 
-  const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
+  const isActive = (href: string) => pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
   const current = pages.find((p) => isActive(p.href));
   const name = [user.firstName, user.lastName].filter(Boolean).join(" ") || user.email;
   const initials = name.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
