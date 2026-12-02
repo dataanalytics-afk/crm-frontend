@@ -30,10 +30,7 @@ const PAGE = 50;
 export default function IndustrialPage() {
   const isLalitPage = usePathname() === "/industrial-lalit";
   const [tab, setTab] = useState<string | null>(null);
-  const { data: availableTabs, error: tabsError, loading: tabsLoading } = useApiData<Tab[]>(isLalitPage ? "/sales/industrial/tabs" : null);
-  const lalitTab = availableTabs?.find((item) => item.name.trim().replace(/\s+/g, "").toLowerCase() === "lalitmohan")
-    ?? availableTabs?.find((item) => item.name.trim().replace(/\s+/g, "").toLowerCase().startsWith("lalitmohan"));
-  const selectedTab = isLalitPage ? lalitTab?.name : tab;
+  const selectedTab = tab;
   const [forceKey, setForceKey] = useState("");
   const [colFilters, setColFilters] = useState<Record<string, string>>({});
   const [query, setQuery] = useState("");
@@ -47,8 +44,9 @@ export default function IndustrialPage() {
     params.set("k", forceKey);
   }
   const qs = params.toString();
-  const { data: loaded, error, loading } = useApiData<TabData>(isLalitPage && !selectedTab ? null : `/sales/industrial${qs ? `?${qs}` : ""}`);
-  const data = isLalitPage && !selectedTab ? undefined : !selectedTab || loaded?.tabName === selectedTab ? loaded : undefined;
+  const endpoint = isLalitPage ? "/sales/industrial-lalit" : "/sales/industrial";
+  const { data: loaded, error, loading } = useApiData<TabData>(`${endpoint}${qs ? `?${qs}` : ""}`);
+  const data = !selectedTab || loaded?.tabName === selectedTab ? loaded : undefined;
 
   function switchTab(name: string) {
     setTab(name);
@@ -80,7 +78,7 @@ export default function IndustrialPage() {
     <>
       <PageHeader
         title={isLalitPage ? "Industrial Lalit" : "Industrial Ajay"}
-        subtitle={data?.tabName ? `Tab "${data.tabName}" · ${data.rows.length} records, newest first` : isLalitPage ? "Read-only view of the Lalit Mohan worksheet" : "Read-only view of the Industrial Ajay sheet"}
+        subtitle={data?.tabName ? `Tab "${data.tabName}" · ${data.rows.length} records, newest first` : isLalitPage ? "Read-only view of Payment Status (Lalit Mohan)" : "Read-only view of the Industrial Ajay sheet"}
         actions={
           <>
             {!isLalitPage && data && data.tabs.length > 0 && (
@@ -107,10 +105,7 @@ export default function IndustrialPage() {
           {error}
         </p>
       )}
-      {tabsError && <p role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">Could not load worksheet tabs: {tabsError}</p>}
-      {isLalitPage && availableTabs && !lalitTab && <p role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">Lalit Mohan was not found in the available worksheet tabs.</p>}
-
-      {(loading || tabsLoading) && !data ? (
+      {loading && !data ? (
         <Skeleton className="h-96" />
       ) : !data ? null : !data.tabName ? (
         <Card>
@@ -130,7 +125,8 @@ export default function IndustrialPage() {
           )}
 
           <p className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm text-[var(--muted)]">
-            Showing <strong className="text-[var(--foreground)]">{data.tabs.length} available worksheet tabs</strong>. Customer and sales totals use <strong className="text-[var(--foreground)]">{data.tabName}</strong> only; choose another tab above to view its figures.
+            Customer and sales totals use <strong className="text-[var(--foreground)]">{data.tabName}</strong> only.
+            {!isLalitPage && " Choose another sheet tab above to view its figures."}
           </p>
 
           <Card>
