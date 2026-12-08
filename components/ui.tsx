@@ -72,12 +72,12 @@ export function Button({
   );
 }
 
-export function StatCard({ label, value, sub, icon, accent }: { label: string; value: ReactNode; sub?: string; icon?: ReactNode; accent?: boolean }) {
+export function StatCard({ label, value, sub, icon, accent, labelClassName }: { label: string; value: ReactNode; sub?: string; icon?: ReactNode; accent?: boolean; labelClassName?: string }) {
   return (
     <div className={`crm-card relative min-w-0 p-4 sm:p-5 ${accent ? "!border-[var(--brand)]/40" : ""}`}>
       {accent && <div aria-hidden className="absolute inset-x-0 top-0 h-1 bg-[var(--brand)]" />}
       <div className="flex items-start justify-between gap-2">
-        <p className="text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">{label}</p>
+        <p className={`text-xs font-semibold uppercase tracking-wider ${labelClassName ?? "text-[var(--muted)]"}`}>{label}</p>
         {icon && <span className="grid h-8 w-8 place-items-center rounded-lg bg-[var(--brand-soft)] text-[var(--brand-strong)] dark:text-[var(--brand)]">{icon}</span>}
       </div>
       <p className="mt-2 min-w-0 break-words text-xl font-extrabold tabular-nums tracking-tight sm:text-2xl">{value}</p>

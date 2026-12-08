@@ -181,12 +181,12 @@ export default function MittalPage() {
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            <StatCard label="Orders" value={filtered.length} />
-            <StatCard label="Order value" value={inr(k.value)} />
-            <StatCard label="Customer-wise sale" value={inr(k.cw)} sub="orders with a customer" />
-            <StatCard label="Outstanding" value={inr(k.out)} sub="order value − payments received" />
-            <StatCard label="Payments received" value={inr(k.paid)} />
-            <StatCard label="Dispatch date today" value={filtered.filter((o) => o.dispatchDate === data.today).length} sub={`${filtered.filter((o) => o.dateISO === data.today).length} order(s) placed today · based on sheet dates`} />
+            <StatCard label="Orders" labelClassName="text-blue-700 dark:text-blue-400" value={filtered.length} />
+            <StatCard label="Order value" labelClassName="text-amber-700 dark:text-amber-400" value={inr(k.value)} />
+            <StatCard label="Customer-wise sale" labelClassName="text-teal-700 dark:text-teal-400" value={inr(k.cw)} sub="orders with a customer" />
+            <StatCard label="Outstanding" labelClassName="text-red-700 dark:text-red-400" value={inr(k.out)} />
+            <StatCard label="Payments received" labelClassName="text-emerald-700 dark:text-emerald-400" value={inr(k.paid)} />
+            <StatCard label="Dispatch date today" labelClassName="text-violet-700 dark:text-violet-400" value={filtered.filter((o) => o.dispatchDate === data.today).length} sub={`${filtered.filter((o) => o.dateISO === data.today).length} order(s) placed today · based on sheet dates`} />
           </div>
 
           <Card title="By salesperson" aside={<span className="text-xs text-[var(--muted)]">Scroll sideways for monthly details →</span>}>
