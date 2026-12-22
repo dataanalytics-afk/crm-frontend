@@ -36,6 +36,8 @@ Talks to the Express API in the separate `../commerce/backend` repository and si
 A user needs `mis:read` to open the CRM. Other actions: `attendance:update`,
 `expense:update`, `mis:approve` (approve days), `mis:sync` (syncs, history,
 send emails), `mis:settings` (Settings), `sales:read` (the four Sales pages).
+Employees & Roles requires `user:read`; creating employees requires `user:create`
+or the admin-only `role:manage` permission.
 
 ## Schedule (IST, when the scheduler is enabled; hours editable in Settings)
 

@@ -33,12 +33,14 @@ const NAV: { group: string; items: NavItem[] }[] = [
       { href: "/attendance", label: "Attendance", icon: "calendar" },
       { href: "/expenses", label: "Expenses", icon: "wallet" },
       { href: "/reports", label: "Reports", icon: "file" },
+      { href: "/biometric", label: "Biometric attendance", icon: "clock" },
     ],
   },
   {
     group: "Admin",
     items: [
       { href: "/jobs", label: "Sync & jobs", icon: "sync" },
+      { href: "/employees", label: "Employees & Roles", icon: "users", permission: "user:read" },
       { href: "/settings", label: "Settings", icon: "settings" },
     ],
   },
