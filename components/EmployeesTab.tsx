@@ -2,13 +2,19 @@
 
 import { useState, type FormEvent } from "react";
 import { errorMessage } from "@/lib/api";
-import { createEmployee, type EmployeeItem, type RoleItem } from "@/lib/rbac";
+import { changeEmployeeRole, createEmployee, type EmployeeItem, type RoleItem } from "@/lib/rbac";
 import { Button, Card, EmptyState } from "@/components/ui";
+import PasswordInput from "@/components/PasswordInput";
+import { PASSWORD_RULES, validPassword } from "@/lib/password";
 
 export default function EmployeesTab({
   employees,
   assignableRoles,
   canCreate,
+  canAssignRoles,
+  isAdmin,
+  currentUserId,
+  onRoleChanged,
   onCreated,
   onNotice,
   onError,
@@ -16,6 +22,10 @@ export default function EmployeesTab({
   employees: EmployeeItem[];
   assignableRoles: RoleItem[];
   canCreate: boolean;
+  canAssignRoles: boolean;
+  isAdmin: boolean;
+  currentUserId: string;
+  onRoleChanged: (employeeId: string, roleId: string, role: string) => void;
   onCreated: (employee: EmployeeItem) => void;
   onNotice: (message: string) => void;
   onError: (message: string | null) => void;
@@ -31,6 +41,7 @@ export default function EmployeesTab({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!validPassword(password)) { onError("Temporary password must meet every password rule."); return; }
     setSaving(true);
     onError(null);
     try {
@@ -84,8 +95,11 @@ export default function EmployeesTab({
             </label>
             <label className="block space-y-1 text-xs font-semibold text-[var(--muted)]">
               Temporary password
-              <input required type="password" minLength={8} maxLength={100} value={password} onChange={(event) => setPassword(event.target.value)} className={fieldClass} />
+              <PasswordInput label="Temporary password" required minLength={8} maxLength={128} value={password} onChange={(event) => setPassword(event.target.value)} className={fieldClass} aria-describedby="employee-password-rules" />
             </label>
+            <ul id="employee-password-rules" className="space-y-1 text-xs text-[var(--muted)]" aria-live="polite">
+              {PASSWORD_RULES.map((rule) => <li key={rule.label} className={rule.test(password) ? "text-emerald-600 dark:text-emerald-400" : password ? "text-rose-600 dark:text-rose-400" : ""}>{rule.test(password) ? "✓" : "○"} {rule.label}</li>)}
+            </ul>
             <label className="block space-y-1 text-xs font-semibold text-[var(--muted)]">
               Assign role
               <select required value={roleId} onChange={(event) => setRoleId(event.target.value)} className={`${fieldClass} capitalize`}>
@@ -118,7 +132,7 @@ export default function EmployeesTab({
             {assignableRoles.length === 0 && (
               <p className="text-sm text-[var(--muted)]">No roles are available to assign.</p>
             )}
-            <Button type="submit" variant="primary" disabled={saving || !roleId || assignableRoles.length === 0}>
+            <Button type="submit" variant="primary" disabled={saving || !roleId || assignableRoles.length === 0 || !validPassword(password)}>
               {saving ? "Creating…" : "Create employee"}
             </Button>
           </form>
@@ -136,7 +150,7 @@ export default function EmployeesTab({
                   <th className="px-4 py-3 font-semibold">Name</th>
                   <th className="px-4 py-3 font-semibold">Employee ID</th>
                   <th className="px-4 py-3 font-semibold">Phone</th>
-                  <th className="px-4 py-3 font-semibold">Role</th>
+                  <th className="px-4 py-3 font-semibold">Role & permissions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border)]">
@@ -148,9 +162,15 @@ export default function EmployeesTab({
                     <td className="px-4 py-3 font-mono text-[var(--muted)]">{employee.employeeCode}</td>
                     <td className="px-4 py-3 text-[var(--muted)]">{employee.phone}</td>
                     <td className="px-4 py-3">
-                      <span className="rounded-full bg-[var(--surface-2)] px-2.5 py-1 text-xs font-semibold capitalize">
-                        {employee.role}
-                      </span>
+                      <RoleSelector
+                        key={`${employee.id}:${employee.roleId}`}
+                        employee={employee}
+                        roles={assignableRoles}
+                        canEdit={canAssignRoles && employee.id !== currentUserId && employee.employeeCode !== "admin001" && (isAdmin || employee.role !== "admin")}
+                        onChanged={onRoleChanged}
+                        onNotice={onNotice}
+                        onError={onError}
+                      />
                     </td>
                   </tr>
                 ))}
@@ -159,6 +179,47 @@ export default function EmployeesTab({
           )}
         </Card>
       </div>
+    </div>
+  );
+}
+
+function RoleSelector({ employee, roles, canEdit, onChanged, onNotice, onError }: {
+  employee: EmployeeItem;
+  roles: RoleItem[];
+  canEdit: boolean;
+  onChanged: (employeeId: string, roleId: string, role: string) => void;
+  onNotice: (message: string) => void;
+  onError: (message: string | null) => void;
+}) {
+  const [roleId, setRoleId] = useState(employee.roleId);
+  const [saving, setSaving] = useState(false);
+  const currentRole = roles.find((role) => role.id === employee.roleId);
+  const available = roles.filter((role) => role.name !== "customer");
+  async function save() {
+    setSaving(true);
+    onError(null);
+    try {
+      const updated = await changeEmployeeRole(employee.id, roleId);
+      onChanged(employee.id, updated.roleId, updated.role);
+      onNotice(`Changed ${employee.firstName}'s role to ${updated.role}. They must sign in again for updated access.`);
+    } catch (error) {
+      onError(errorMessage(error));
+    } finally { setSaving(false); }
+  }
+  return (
+    <div className="space-y-1.5">
+      {canEdit ? (
+        <div className="flex items-center gap-2">
+          <select aria-label={`Role for ${employee.firstName}`} value={roleId} onChange={(event) => setRoleId(event.target.value)} disabled={saving}
+            className="h-9 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2 text-xs capitalize">
+            {available.map((role) => <option key={role.id} value={role.id}>{role.name}</option>)}
+          </select>
+          <Button onClick={() => void save()} disabled={saving || roleId === employee.roleId || !roleId}>
+            {saving ? "Saving…" : "Save"}
+          </Button>
+        </div>
+      ) : <span className="rounded-full bg-[var(--surface-2)] px-2.5 py-1 text-xs font-semibold capitalize">{employee.role}</span>}
+      <p className="text-xs text-[var(--muted)]">{currentRole?.permissions.length ? currentRole.permissions.join(", ") : "No permissions assigned"}</p>
     </div>
   );
 }

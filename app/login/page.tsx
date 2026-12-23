@@ -5,6 +5,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth";
 import { errorMessage } from "@/lib/api";
+import PasswordInput from "@/components/PasswordInput";
 
 export default function LoginPage() {
   const { user, loading, login, can, logout } = useAuth();
@@ -94,9 +95,9 @@ export default function LoginPage() {
               <label htmlFor="password" className="mb-1.5 block text-sm font-medium text-slate-700">
                 Password
               </label>
-              <input
+              <PasswordInput
+                label="Password"
                 id="password"
-                type="password"
                 autoComplete="current-password"
                 required
                 value={password}

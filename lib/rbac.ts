@@ -59,6 +59,13 @@ export function fetchEmployees(): Promise<EmployeeItem[]> {
   return api<EmployeeItem[]>("/users");
 }
 
+export function changeEmployeeRole(employeeId: string, roleId: string): Promise<Pick<EmployeeItem, "id" | "roleId" | "role">> {
+  return api<Pick<EmployeeItem, "id" | "roleId" | "role">>(`/users/${employeeId}/role`, {
+    method: "PATCH",
+    body: { roleId },
+  });
+}
+
 export function createEmployee(payload: CreateEmployeePayload): Promise<EmployeeItem> {
   return api<EmployeeItem>("/users", {
     method: "POST",

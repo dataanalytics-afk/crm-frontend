@@ -120,8 +120,8 @@ export default function RolesTab({
 
       <Card title={selectedRole ? `${selectedRole.name} permissions` : "Select a role"}>
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] px-4 py-3">
-          <p className="text-sm text-[var(--muted)]">{draftPermissions.length} selected</p>
-          <Button onClick={() => void handleSavePermissions()} variant="primary" disabled={saving || !selectedRole}>
+          <p className="text-sm text-[var(--muted)]">{selectedRole?.name === "admin" ? "Administrator permissions are protected" : `${draftPermissions.length} selected`}</p>
+          <Button onClick={() => void handleSavePermissions()} variant="primary" disabled={saving || !selectedRole || selectedRole.name === "admin"}>
             {saving ? "Saving…" : "Save permissions"}
           </Button>
         </div>
@@ -140,6 +140,7 @@ export default function RolesTab({
                 <input
                   type="checkbox"
                   checked={checked}
+                  disabled={selectedRole?.name === "admin"}
                   onChange={() => togglePermission(permission.name)}
                   className="h-4 w-4 shrink-0"
                 />

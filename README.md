@@ -15,7 +15,7 @@ Talks to the Express API in the separate `../commerce/backend` repository. CRM e
    - set `MIS_SCHEDULER_ENABLED=true` on exactly one running instance
 2. CRM: copy `.env.example` to `.env.local`, then `npm install` and `npm run dev` (port 3001).
 
-CRM administrators can change their password under **My profile** (requires their current password). If an admin cannot sign in, use the backend's local `crm:admin:reset` command; never store a temporary password in the repository.
+CRM administrators can change their password under **My profile** (requires their current password). New CRM passwords must be at least 8 characters and include an uppercase letter, a lowercase letter, a number and a special character. The form shows each rule as it is met and checks that confirmation matches; employee creation uses the same rules. If an admin cannot sign in, use the backend's local `crm:admin:reset` command; never store a temporary password in the repository.
 
 ## Screens
 
@@ -39,7 +39,7 @@ A user needs `mis:read` to open the CRM. Other actions: `attendance:update`,
 `expense:update`, `mis:approve` (approve days), `mis:sync` (syncs, history,
 send emails), `mis:settings` (Settings), `sales:read` (the four Sales pages).
 Employees & Roles requires `user:read`; creating employees with a unique employee ID requires `user:create`
-or the admin-only `role:manage` permission.
+or the admin-only `role:manage` permission. Employees inherit permissions from their assigned role. `user:update` can reassign non-admin employees; only an administrator can grant or change admin roles, and `admin001` cannot be demoted. Role creation and permission editing remain admin-only; the built-in admin role is protected. A role change revokes the employee's refresh sessions, so they must sign in again for a new long-lived session.
 
 ## Schedule (IST, when the scheduler is enabled; hours editable in Settings)
 

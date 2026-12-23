@@ -9,10 +9,11 @@ import { useApiData } from "@/lib/hooks";
 import type { EmployeeItem, PermissionItem, RoleItem } from "@/lib/rbac";
 
 export default function EmployeesPage() {
-  const { can, loading: authLoading } = useAuth();
+  const { can, user, loading: authLoading } = useAuth();
   const canRead = can("user:read");
   const canManageRoles = can("role:manage");
   const canCreate = can("user:create") || canManageRoles;
+    const canAssignRoles = can("user:update") || canManageRoles;
   const [tab, setTab] = useState<"employees" | "roles">("employees");
   const [operationError, setOperationError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -108,6 +109,10 @@ export default function EmployeesPage() {
           employees={employees}
           assignableRoles={assignableRoles}
           canCreate={canCreate}
+          canAssignRoles={canAssignRoles}
+          isAdmin={user?.role === "admin"}
+          currentUserId={user?.id ?? ""}
+          onRoleChanged={(employeeId, roleId, role) => employeeQuery.mutate((current) => current.map((item) => item.id === employeeId ? { ...item, roleId, role } : item))}
           onCreated={(employee) => employeeQuery.mutate((current) => [employee, ...current])}
           onNotice={(message) => {
             setNotice(message);
