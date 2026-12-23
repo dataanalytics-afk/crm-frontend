@@ -16,7 +16,8 @@ export interface EmployeeItem {
   id: string;
   firstName: string;
   lastName: string | null;
-  email: string;
+  email: string | null;
+  employeeCode: string;
   phone: string;
   roleId: string;
   role: string;
@@ -26,7 +27,7 @@ export interface EmployeeItem {
 export interface CreateEmployeePayload {
   firstName: string;
   lastName: string;
-  email: string;
+  employeeCode: string;
   phone: string;
   password: string;
   roleId: string;

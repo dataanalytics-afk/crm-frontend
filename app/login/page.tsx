@@ -9,7 +9,7 @@ import { errorMessage } from "@/lib/api";
 export default function LoginPage() {
   const { user, loading, login, can, logout } = useAuth();
   const router = useRouter();
-  const [email, setEmail] = useState("");
+  const [employeeCode, setEmployeeCode] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -23,7 +23,7 @@ export default function LoginPage() {
     setError("");
     setBusy(true);
     try {
-      await login(email.trim(), password);
+      await login(employeeCode.trim(), password);
     } catch (err) {
       setError(errorMessage(err, "Could not sign in"));
     } finally {
@@ -57,7 +57,7 @@ export default function LoginPage() {
         {noAccess ? (
           <div className="mt-6 space-y-4">
             <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-              {user.email} doesn&apos;t have CRM access. Ask an admin to give your role the
+              {user.employeeCode} doesn&apos;t have CRM access. Ask an admin to give your role the
               <code className="mx-1 font-mono">mis:read</code>permission.
             </p>
             <button
@@ -76,16 +76,17 @@ export default function LoginPage() {
               </p>
             )}
             <div>
-              <label htmlFor="email" className="mb-1.5 block text-sm font-medium text-slate-700">
-                Email
+              <label htmlFor="employeeCode" className="mb-1.5 block text-sm font-medium text-slate-700">
+                Employee ID
               </label>
               <input
-                id="email"
-                type="email"
-                autoComplete="email"
+                id="employeeCode"
+                type="text"
+                autoComplete="username"
                 required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                maxLength={64}
+                value={employeeCode}
+                onChange={(e) => setEmployeeCode(e.target.value)}
                 className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm outline-none focus:border-[var(--brand)] focus:ring-4 focus:ring-[#f88828]/15"
               />
             </div>

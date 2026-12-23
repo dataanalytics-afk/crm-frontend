@@ -39,6 +39,7 @@ const NAV: { group: string; items: NavItem[] }[] = [
   {
     group: "Admin",
     items: [
+      { href: "/profile", label: "My profile", icon: "users" },
       { href: "/jobs", label: "Sync & jobs", icon: "sync" },
       { href: "/employees", label: "Employees & Roles", icon: "users", permission: "user:read" },
       { href: "/settings", label: "Settings", icon: "settings" },
@@ -78,7 +79,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   }, []);
 
   const closePalette = useCallback(() => setPaletteOpen(false), []);
-  const sections = useMemo(() => NAV.map((s) => ({ ...s, items: s.items.filter((i) => !i.permission || can(i.permission)) })).filter((s) => s.items.length), [can]);
+  const sections = useMemo(() => NAV.map((s) => ({ ...s, items: s.items.filter((i) => (!i.permission || can(i.permission)) && (i.href !== "/profile" || user?.role === "admin")) })).filter((s) => s.items.length), [can, user?.role]);
   const pages = useMemo(() => sections.flatMap((s) => s.items), [sections]);
 
   // Render the page hidden until the session is confirmed (Next validates every segment).
@@ -95,7 +96,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   const isActive = (href: string) => pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
   const current = pages.find((p) => isActive(p.href));
-  const name = [user.firstName, user.lastName].filter(Boolean).join(" ") || user.email;
+  const name = [user.firstName, user.lastName].filter(Boolean).join(" ") || user.employeeCode;
   const initials = name.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
   const wide = sidebarExpanded;
 
@@ -153,7 +154,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <button type="button" onClick={() => setPaletteOpen(true)} className="crm-icon-btn md:hidden" aria-label="Search"><Icon name="search" /></button>
           {sales && <Link href="/follow-ups" className="crm-icon-btn relative" aria-label={`Follow-ups, ${badges.due} due`} title="Follow-ups due"><Icon name="bell" />{badges.due > 0 && <span className="absolute right-1.5 top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-[#f43f5e] px-1 text-[10px] font-bold text-white">{badges.due}</span>}</Link>}
           <ThemeToggle />
-          <span className="ml-1 hidden h-9 w-9 place-items-center rounded-full bg-[var(--brand-soft)] text-xs font-extrabold text-[var(--brand-strong)] dark:text-[var(--brand)] sm:grid" title={`${name} · ${user.email}`}>{initials}</span>
+          <span className="ml-1 hidden h-9 w-9 place-items-center rounded-full bg-[var(--brand-soft)] text-xs font-extrabold text-[var(--brand-strong)] dark:text-[var(--brand)] sm:grid" title={`${name} · ${user.employeeCode}`}>{initials}</span>
         </header>
 
         <main key={pathname} className="crm-page min-w-0 flex-1 px-4 py-5 sm:px-6 lg:px-6 lg:py-6">{children}</main>

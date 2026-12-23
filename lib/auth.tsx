@@ -7,7 +7,8 @@ export type CrmUser = {
   id: string;
   firstName: string;
   lastName: string | null;
-  email: string;
+  email: string | null;
+  employeeCode: string;
   role: string;
 };
 
@@ -16,7 +17,7 @@ type AuthState = {
   permissions: string[];
   loading: boolean;
   can: (permission: string) => boolean;
-  login: (email: string, password: string) => Promise<void>;
+  login: (employeeCode: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
 };
 
@@ -56,10 +57,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = useCallback(
-    async (email: string, password: string) => {
+    async (employeeCode: string, password: string) => {
       const res = await api<{ accessToken: string; refreshToken: string }>("/auth/login", {
         method: "POST",
-        body: { email, password },
+        body: { employeeCode, password },
         auth: false,
       });
       tokens.set(res.accessToken, res.refreshToken);

@@ -22,7 +22,7 @@ export default function EmployeesTab({
 }) {
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
-  const [email, setEmail] = useState("");
+  const [employeeCode, setEmployeeCode] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [roleId, setRoleId] = useState("");
@@ -37,7 +37,7 @@ export default function EmployeesTab({
       const employee = await createEmployee({
         firstName,
         lastName,
-        email,
+        employeeCode: employeeCode.trim(),
         phone,
         password,
         roleId,
@@ -45,10 +45,10 @@ export default function EmployeesTab({
       onCreated(employee);
       setFirstName("");
       setLastName("");
-      setEmail("");
+      setEmployeeCode("");
       setPhone("");
       setPassword("");
-      onNotice(`Employee ${employee.firstName} created with role "${employee.role}".`);
+      onNotice(`Employee ${employee.firstName} created with ID ${employee.employeeCode} and role "${employee.role}".`);
     } catch (error) {
       onError(errorMessage(error));
     } finally {
@@ -75,8 +75,8 @@ export default function EmployeesTab({
               </label>
             </div>
             <label className="block space-y-1 text-xs font-semibold text-[var(--muted)]">
-              Email address
-              <input required type="email" maxLength={200} value={email} onChange={(event) => setEmail(event.target.value)} className={fieldClass} />
+              Employee ID (used to sign in)
+              <input required maxLength={64} autoComplete="off" value={employeeCode} onChange={(event) => setEmployeeCode(event.target.value)} className={fieldClass} />
             </label>
             <label className="block space-y-1 text-xs font-semibold text-[var(--muted)]">
               Phone number
@@ -134,7 +134,7 @@ export default function EmployeesTab({
               <thead>
                 <tr className="text-xs uppercase tracking-wide text-[var(--muted)]">
                   <th className="px-4 py-3 font-semibold">Name</th>
-                  <th className="px-4 py-3 font-semibold">Email</th>
+                  <th className="px-4 py-3 font-semibold">Employee ID</th>
                   <th className="px-4 py-3 font-semibold">Phone</th>
                   <th className="px-4 py-3 font-semibold">Role</th>
                 </tr>
@@ -145,7 +145,7 @@ export default function EmployeesTab({
                     <td className="px-4 py-3 font-semibold">
                       {employee.firstName} {employee.lastName ?? ""}
                     </td>
-                    <td className="px-4 py-3 text-[var(--muted)]">{employee.email}</td>
+                    <td className="px-4 py-3 font-mono text-[var(--muted)]">{employee.employeeCode}</td>
                     <td className="px-4 py-3 text-[var(--muted)]">{employee.phone}</td>
                     <td className="px-4 py-3">
                       <span className="rounded-full bg-[var(--surface-2)] px-2.5 py-1 text-xs font-semibold capitalize">

@@ -1,7 +1,7 @@
 # Oltimo CRM
 
 Staff dashboard for field operations (replaces the Apps Script MIS dashboard).
-Talks to the Express API in the separate `../commerce/backend` repository and signs in with the same accounts. Run Git commands for the CRM from this `crm/` folder.
+Talks to the Express API in the separate `../commerce/backend` repository. CRM employees sign in with an employee ID and password, not a web email account. Existing staff receive an ID starting with `legacy-` after web-owned database migration 0025; migration 0028 gives legacy CRM administrators shorter IDs such as `ADMIN-001`. See the backend README for the query to find your actual ID and for admin-account details. Run Git commands for the CRM from this `crm/` folder.
 
 ## Setup
 
@@ -14,6 +14,8 @@ Talks to the Express API in the separate `../commerce/backend` repository and si
    - Google Sheets for Mittal Sales / Industrial Ajay: configure Google OAuth in the backend and connect once from CRM Settings. The local guide is `../commerce/backend/GOOGLE_SHEETS_OAUTH.md`.
    - set `MIS_SCHEDULER_ENABLED=true` on exactly one running instance
 2. CRM: copy `.env.example` to `.env.local`, then `npm install` and `npm run dev` (port 3001).
+
+CRM administrators can change their password under **My profile** (requires their current password). If an admin cannot sign in, use the backend's local `crm:admin:reset` command; never store a temporary password in the repository.
 
 ## Screens
 
@@ -36,7 +38,7 @@ Talks to the Express API in the separate `../commerce/backend` repository and si
 A user needs `mis:read` to open the CRM. Other actions: `attendance:update`,
 `expense:update`, `mis:approve` (approve days), `mis:sync` (syncs, history,
 send emails), `mis:settings` (Settings), `sales:read` (the four Sales pages).
-Employees & Roles requires `user:read`; creating employees requires `user:create`
+Employees & Roles requires `user:read`; creating employees with a unique employee ID requires `user:create`
 or the admin-only `role:manage` permission.
 
 ## Schedule (IST, when the scheduler is enabled; hours editable in Settings)
