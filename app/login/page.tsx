@@ -36,17 +36,14 @@ export default function LoginPage() {
 
   return (
     <main className="grid min-h-screen lg:grid-cols-[1.1fr_1fr]">
-      <section className="relative hidden overflow-hidden bg-[#121212] p-12 text-white lg:flex lg:flex-col lg:justify-between">
-        <div aria-hidden className="absolute -right-32 -top-32 h-96 w-96 rounded-full bg-[#f88828]/25 blur-3xl" />
-        <div aria-hidden className="absolute -bottom-40 left-10 h-80 w-80 rounded-full bg-[#f88828]/10 blur-3xl" />
-        <div className="relative flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl bg-[#f88828] font-black text-[#161616]">O</span><span className="text-lg font-extrabold tracking-wide">OLTIMO <span className="text-[#f88828]">CRM</span></span></div>
-        <div className="relative max-w-md">
-          <h2 className="text-4xl font-extrabold leading-tight tracking-tight">Every lead, visit and rupee — in one place.</h2>
-          <ul className="mt-8 space-y-3 text-white/75">
-            {["Sales pipeline with drag-and-drop stages", "Follow-up reminders so no lead goes cold", "Field attendance, expenses and weekly scores"].map((t) => <li key={t} className="flex items-center gap-3"><span className="grid h-6 w-6 place-items-center rounded-full bg-[#f88828] text-xs font-bold text-[#161616]">✓</span>{t}</li>)}
-          </ul>
+      <section className="hidden border-r border-white/10 bg-[var(--brand-navy)] p-12 text-white lg:flex lg:flex-col lg:justify-between">
+        <div className="border-t-2 border-[var(--accent-gold)] pt-4 font-[family-name:var(--font-display)] text-lg font-bold tracking-[.08em]">OLTIMO <span className="ml-2 text-xs font-medium tracking-[.2em] text-white/60">CRM</span></div>
+        <div className="max-w-md border-l-2 border-[var(--accent-gold)] pl-8">
+          <p className="mb-4 text-[11px] font-semibold uppercase tracking-[.22em] text-white/60">Operations desk / India</p>
+          <h2 className="text-4xl font-semibold leading-tight">The work behind every dispatch.</h2>
+          <p className="mt-6 max-w-sm text-sm leading-6 text-white/70">Sales follow-ups, field attendance, approvals and reports — in one focused workspace.</p>
         </div>
-        <p className="relative text-xs text-white/40">Oltimo Lubes &amp; Chemicals Pvt. Ltd. · Staff only</p>
+        <p className="text-xs text-white/55">OLTIMO Lubes &amp; Chemicals Pvt. Ltd. · Staff access only</p>
       </section>
       <div className="relative flex items-center justify-center px-4 py-12">
       <div className="absolute right-4 top-4"><ThemeToggle /></div>
@@ -64,7 +61,7 @@ export default function LoginPage() {
             <button
               type="button"
               onClick={() => void logout()}
-              className="w-full rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              className="w-full rounded-md border border-[var(--border)] px-4 py-2.5 text-sm font-medium text-[var(--foreground)] hover:bg-[var(--surface-2)]"
             >
               Sign in with another account
             </button>
@@ -88,7 +85,7 @@ export default function LoginPage() {
                 maxLength={64}
                 value={employeeCode}
                 onChange={(e) => setEmployeeCode(e.target.value)}
-                className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm outline-none focus:border-[var(--brand)] focus:ring-4 focus:ring-[#f88828]/15"
+                className="h-11 w-full rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 text-sm outline-none focus:border-[var(--brand)]"
               />
             </div>
             <div>
@@ -102,13 +99,13 @@ export default function LoginPage() {
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-sm outline-none focus:border-[var(--brand)] focus:ring-4 focus:ring-[#f88828]/15"
+                className="h-11 w-full rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 text-sm outline-none focus:border-[var(--brand)]"
               />
             </div>
             <button
               type="submit"
               disabled={busy || loading}
-              className="h-11 w-full rounded-xl bg-[var(--brand)] px-4 text-sm font-bold text-[#161616] shadow-[0_8px_20px_-10px_rgba(248,136,40,.9)] hover:brightness-105 disabled:opacity-60"
+              className="crm-primary-action h-11 w-full rounded-md px-4 text-sm font-semibold transition-colors disabled:opacity-60"
             >
               {busy ? "Signing in…" : "Sign in"}
             </button>

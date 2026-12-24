@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Link from "next/link";
 import { api, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useApiData, useToday } from "@/lib/hooks";
@@ -64,6 +65,11 @@ export default function SettingsPage() {
         title="Settings"
         subtitle={canEdit ? "Rates and schedule used by every sync." : "Only admins can change these."}
       />
+      {can("role:manage") && (
+        <Link href="/settings/roles" className="mb-5 block rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--surface-2)]">
+          Roles & permissions →
+        </Link>
+      )}
       <GoogleSheetsConnection canEdit={canEdit} />
       {error && (
         <p role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">

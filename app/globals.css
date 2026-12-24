@@ -2,40 +2,80 @@
 @import "./palette.css";
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* ════════════════════════════════════════════════════════════
-   OLTIMO CRM — day & night themes
-   Brand: charcoal #161616 + Oltimo orange #f88828
-   ════════════════════════════════════════════════════════════ */
-:root {
+/* OLTIMO's warm charcoal and orange palette with the current light/dark layout. */
+:root, [data-theme="light"] {
   color-scheme: light;
-  --background: #f6f5f3;
-  --foreground: #18181b;
-  --surface: #ffffff;
-  --surface-2: #f1efec;
-  --muted: #6b6560;
-  --border: #e6e2dd;
-  --brand: #f88828;
-  --brand-strong: #c4560b;
+  --bg-canvas: #f6f5f3;
+  --bg-surface: #ffffff;
+  --bg-surface-alt: #f1efec;
+  --bg-surface-hover: #f3eee8;
+  --border-hairline: #e6e2dd;
+  --text-primary: #18181b;
+  --text-secondary: #605b57;
+  --text-muted: #6b6560;
+  --brand-navy: #141414;
+  --accent-primary: #f88828;
+  --accent-gold: #f88828;
+  --status-success: #15803d;
+  --status-danger: #ba1a1a;
+  --background: var(--bg-canvas);
+  --foreground: var(--text-primary);
+  --surface: var(--bg-surface);
+  --surface-2: var(--bg-surface-alt);
+  --muted: var(--text-secondary);
+  --border: var(--border-hairline);
+  --brand: var(--accent-primary);
+  --action-fill: #f88828;
+  --action-hover: #ffb36e;
+  --brand-strong: #a3470a;
   --brand-soft: #fff1e3;
-  --sidebar: #141414;
-  --sidebar-fg: #c9c3bc;
-  --shadow: 0 1px 2px rgb(20 16 12 / .05), 0 8px 24px -12px rgb(20 16 12 / .14);
-  --chart-grid: #e2e8f0;
-  --chart-text: #64748b;
+  --sidebar: #ffffff;
+  --sidebar-fg: #514b46;
+  --sidebar-title: #18181b;
+  --sidebar-muted: #6b6560;
+  --sidebar-border: #e6e2dd;
+  --sidebar-hover: #f1efec;
+  --sidebar-active: #f88828;
+  --shadow: none;
+  --chart-grid: var(--border-hairline);
+  --chart-text: var(--text-secondary);
 }
-.dark {
+.dark, [data-theme="dark"] {
   color-scheme: dark;
-  --background: #0f0f10;
-  --foreground: #f2efea;
-  --surface: #18181a;
-  --surface-2: #202023;
-  --muted: #a39d96;
-  --border: #2a2a2e;
+  --bg-canvas: #0f0f10;
+  --bg-surface: #18181a;
+  --bg-surface-alt: #202023;
+  --bg-surface-hover: #27272a;
+  --border-hairline: #2a2a2e;
+  --text-primary: #f2efea;
+  --text-secondary: #b5afa8;
+  --text-muted: #a39d96;
+  --brand-navy: #0b0b0c;
+  --accent-primary: #f88828;
+  --accent-gold: #ffb36e;
+  --status-success: #4ade80;
+  --status-danger: #ff897d;
+  --background: var(--bg-canvas);
+  --foreground: var(--text-primary);
+  --surface: var(--bg-surface);
+  --surface-2: var(--bg-surface-alt);
+  --muted: var(--text-secondary);
+  --border: var(--border-hairline);
+  --brand: var(--accent-primary);
+  --action-fill: #f88828;
+  --action-hover: #ffb36e;
+  --brand-strong: #ffb36e;
   --brand-soft: #2b1d11;
-  --sidebar: #0b0b0c;
-  --shadow: 0 1px 2px rgb(0 0 0 / .5), 0 10px 30px -12px rgb(0 0 0 / .7);
-  --chart-grid: #2a2a2e;
-  --chart-text: #a39d96;
+  --sidebar: var(--brand-navy);
+  --sidebar-fg: #c9c3bc;
+  --sidebar-title: #f2efea;
+  --sidebar-muted: #a39d96;
+  --sidebar-border: #2a2a2e;
+  --sidebar-hover: #202023;
+  --sidebar-active: #f88828;
+  --shadow: none;
+  --chart-grid: var(--border-hairline);
+  --chart-text: var(--text-secondary);
 }
 
 @theme inline {
@@ -44,40 +84,56 @@
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
   --color-brand: var(--brand);
-  --font-sans: var(--font-brand), system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-ui), system-ui, sans-serif;
+  --font-mono: var(--font-code), monospace;
 }
 
 html, body { background: var(--background); color: var(--foreground); }
 body {
-  font-family: var(--font-brand), system-ui, sans-serif;
+  font-family: var(--font-ui), system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   transition: background-color 200ms ease, color 200ms ease;
 }
 ::selection { background: #ffd1a6; color: #161616; }
+h1, h2, h3, .crm-display { font-family: var(--font-display), var(--font-ui), sans-serif; letter-spacing: -.02em; }
+code, kbd, .crm-code { font-family: var(--font-code), monospace; font-variant-numeric: tabular-nums; }
 :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 6px; }
 
 /* White surfaces follow the theme; text-white stays white on coloured buttons */
 .dark .bg-white { background-color: var(--surface); }
-.dark .hover\:bg-blue-700:hover { background-color: #a3470a; }
-.dark .text-blue-600 { color: #ffb36e; }
+.dark .hover\:bg-blue-700:hover { background-color: var(--action-hover); }
+.dark .text-blue-600 { color: var(--accent-gold); }
 input, select, textarea { accent-color: var(--brand); }
 .dark input, .dark select, .dark textarea { color-scheme: dark; }
 .dark input:not([type=checkbox]):not([type=radio]), .dark select, .dark textarea { background-color: var(--surface-2); }
 
-table { font-variant-numeric: tabular-nums; }
+table, time, input[type="number"], .tabular-nums { font-variant-numeric: tabular-nums; }
 thead th { position: sticky; top: 0; z-index: 1; background: var(--surface-2); }
-.rounded-xl { border-radius: 10px; }
-.rounded-2xl { border-radius: 12px; }
+tbody tr { border-color: var(--border); }
+tbody tr:hover { background: var(--bg-surface-hover); }
+.rounded-xl, .rounded-2xl, .rounded-3xl { border-radius: 6px; }
+
 
 @layer components {
-  .crm-card { border: 1px solid var(--border); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow); }
-  .crm-nav-link { display: flex; align-items: center; gap: .75rem; min-height: 40px; padding: 0 .75rem; border-radius: 10px; font-size: .875rem; font-weight: 600; color: var(--sidebar-fg); transition: background-color 150ms ease, color 150ms ease; white-space: nowrap; }
-  .crm-nav-link:hover { background: rgb(255 255 255 / .06); color: #fff; }
-  .crm-nav-link[aria-current="page"] { background: var(--brand); color: #161616; }
-  .crm-icon-btn { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; color: var(--foreground); transition: background-color 150ms ease; }
+  .crm-card { border: 1px solid var(--border); border-radius: 6px; background: var(--surface); }
+  .crm-nav-link { display: flex; align-items: center; gap: .75rem; min-height: 40px; padding: 0 .75rem; border-radius: 4px; font-size: .8125rem; font-weight: 600; color: var(--sidebar-fg); transition: background-color 150ms ease, color 150ms ease; white-space: nowrap; }
+  .crm-rail { background: var(--sidebar); border-right: 1px solid var(--sidebar-border); color: var(--sidebar-fg); }
+  .crm-rail-header, .crm-rail-footer { border-color: var(--sidebar-border); }
+  .crm-rail-scroll { scrollbar-width: none; }
+  .crm-rail-scroll::-webkit-scrollbar { display: none; }
+  .crm-rail-title { color: var(--sidebar-title); }
+  .crm-rail-muted { color: var(--sidebar-muted); }
+  .crm-rail-mark { background: var(--accent-primary); color: #161616; }
+  .crm-rail-count { background: var(--sidebar-hover); color: var(--sidebar-title); }
+  .crm-rail-count-due { box-shadow: inset 2px 0 var(--status-danger); }
+  .crm-nav-link:hover { background: var(--sidebar-hover); color: var(--sidebar-title); }
+  .crm-nav-link[aria-current="page"] { background: var(--sidebar-active); color: var(--sidebar-title); box-shadow: inset 3px 0 var(--accent-primary); }
+  .crm-nav-link[aria-current="page"], .crm-nav-link[aria-current="page"]:hover { color: #161616; box-shadow: none; }
+  .crm-icon-btn { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 6px; color: var(--foreground); transition: background-color 150ms ease; }
   .crm-icon-btn:hover { background: var(--surface-2); }
-  .crm-kbd { display: inline-flex; align-items: center; height: 20px; padding: 0 6px; border-radius: 5px; border: 1px solid var(--border); background: var(--surface-2); font-size: 11px; font-weight: 600; color: var(--muted); }
+  .crm-kbd { display: inline-flex; align-items: center; height: 20px; padding: 0 6px; border-radius: 4px; border: 1px solid var(--border); background: var(--surface-2); font-size: 11px; font-weight: 600; color: var(--muted); }
+  .crm-primary-action { background: var(--action-fill); color: #161616; border-color: var(--action-fill); }
+  .crm-primary-action:hover { background: var(--action-hover); }
 }
 
 @keyframes crm-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }

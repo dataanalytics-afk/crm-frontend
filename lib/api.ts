@@ -105,6 +105,33 @@ export async function api<T>(path: string, { method = "GET", body, auth = true }
   return json.data as T;
 }
 
+/** Upload a private file without JSON encoding or persisting its bytes in browser storage. */
+export async function uploadBinary<T>(path: string, file: File): Promise<T> {
+  const send = (token: string | null) => fetch(`${API_BASE}${path}`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/octet-stream",
+      "X-File-Name": file.name,
+      "X-File-Mime": file.type,
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: file,
+  });
+  let res: Response;
+  try {
+    res = await send(tokens.access);
+    if (res.status === 401) {
+      const fresh = await refreshAccessToken();
+      if (fresh) res = await send(fresh);
+    }
+  } catch {
+    throw new ApiError("Cannot reach the server. Check that the backend is running.", 0);
+  }
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(json.message || `Upload failed (${res.status})`, res.status, Array.isArray(json.errors) ? json.errors : []);
+  return json.data as T;
+}
+
 /** Authenticated file download (e.g. XLSX); saves it with the server's filename */
 export async function downloadFile(path: string, fallbackName: string) {
   const send = (token: string | null) =>

@@ -6,7 +6,7 @@ import { useAuth } from "@/lib/auth";
 import { useApiData, useToday } from "@/lib/hooks";
 import { dayLabel, formatClock, inr, km, shiftDay, type DailyReport, type EmployeeDay } from "@/lib/mis";
 import { useToast } from "@/lib/toast";
-import { Badge, Button, Card, DateField, EmptyState, PageHeader, Skeleton, StatCard } from "@/components/ui";
+import { Badge, Button, Card, DateField, EmptyState, PageHeader, Skeleton } from "@/components/ui";
 
 type Approvals = Record<string, { approvedAt: string; auto: boolean }>;
 type ApprovalStatus = { unapprovedDates: string[] };
@@ -144,23 +144,15 @@ export default function DailyDashboardPage() {
         </p>
       )}
 
-      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div aria-label="Daily operational summary" className="mb-4 grid grid-cols-2 overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)] sm:grid-cols-4">
         {loading && !report ? (
-          Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-24" />)
+          Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-12" />)
         ) : (
           <>
-            <StatCard label="Active staff" value={s?.totalEmployeesActive ?? "—"} sub="with at least one visit" />
-            <StatCard
-              label="Visits completed"
-              value={s ? `${s.totalCompletedVisits}/${s.totalVisits}` : "—"}
-              sub={s ? `${s.completionRate}% completion` : undefined}
-            />
-            <StatCard label="Distance" value={s ? km(s.totalDistanceKm) : "—"} />
-            <StatCard
-              label="Travel expense"
-              value={s ? inr(s.totalExpense) : "—"}
-              sub={report ? `at ${inr(report.kmRate)}/km` : undefined}
-            />
+            <SummaryMetric label="Active staff" value={s?.totalEmployeesActive ?? "—"} title="With at least one visit" />
+            <SummaryMetric label="Visits" value={s ? `${s.totalCompletedVisits}/${s.totalVisits}` : "—"} title={s ? `${s.completionRate}% completion` : undefined} />
+            <SummaryMetric label="Distance" value={s ? km(s.totalDistanceKm) : "—"} />
+            <SummaryMetric label="Travel expense" value={s ? inr(s.totalExpense) : "—"} title={report ? `At ${inr(report.kmRate)}/km` : undefined} />
           </>
         )}
       </div>
@@ -192,7 +184,7 @@ export default function DailyDashboardPage() {
             body={query ? "Try another name." : "Trackolap has no started or completed visits for this date."}
           />
         ) : (
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-[var(--border)]">
             {employees.map((e) => (
               <EmployeeRow
                 key={e.employeeIden}
@@ -234,16 +226,16 @@ function EmployeeRow({
 }) {
   return (
     <li>
-      <div className="flex items-center gap-2 pr-4 hover:bg-slate-50">
+      <div className="flex flex-wrap items-center gap-2 px-3 py-2 hover:bg-[var(--surface-2)] sm:flex-nowrap sm:px-4">
       <button
         type="button"
         onClick={onToggle}
         aria-expanded={open}
-        className="flex min-w-0 flex-1 flex-wrap items-center gap-x-6 gap-y-2 py-3 pl-4 text-left"
+        className="grid min-w-0 flex-1 grid-cols-2 items-center gap-x-3 gap-y-2 text-left sm:grid-cols-[minmax(10rem,2fr)_repeat(3,minmax(5rem,1fr))_minmax(8rem,1.5fr)_auto]"
       >
-        <span className="min-w-40 flex-1">
-          <span className="block font-medium text-slate-900">{emp.employeeName}</span>
-          <span className="block text-xs text-slate-500">
+        <span className="col-span-2 min-w-0 sm:col-span-1">
+          <span className="block truncate font-medium text-[var(--foreground)]" title={emp.employeeName}>{emp.employeeName}</span>
+          <span className="block text-xs text-[var(--muted)]">
             ID {emp.employeeIden}
             {emp.employeePhone ? ` · ${emp.employeePhone}` : ""}
           </span>
@@ -252,11 +244,11 @@ function EmployeeRow({
         <Metric label="Distance" value={km(emp.totalDistanceKm)} />
         <Metric label="Expense" value={inr(emp.totalExpense)} />
         <Metric label="In – Out" value={`${emp.firstCheckInLabel || "—"} – ${emp.lastCheckOutLabel || "—"}`} />
-        <span aria-hidden className={`text-slate-400 transition-transform ${open ? "rotate-90" : ""}`}>
+        <span aria-hidden className={`hidden text-[var(--muted)] transition-transform sm:inline ${open ? "rotate-90" : ""}`}>
           ▸
         </span>
       </button>
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex shrink-0 items-center gap-2 max-sm:w-full max-sm:justify-end">
         {approval ? (
           <>
             <Badge tone="green">{approval.auto ? "Auto-approved" : "Approved"}</Badge>
@@ -266,7 +258,7 @@ function EmployeeRow({
                 onClick={onUnapprove}
                 disabled={busy}
                 aria-label={`Remove approval for ${emp.employeeName}`}
-                className="text-xs text-slate-500 underline-offset-2 hover:underline disabled:opacity-50"
+                className="text-xs text-[var(--muted)] underline-offset-2 hover:underline disabled:opacity-50"
               >
                 Undo
               </button>
@@ -283,9 +275,9 @@ function EmployeeRow({
       </div>
 
       {open && (
-        <div className="overflow-x-auto border-t border-slate-100 bg-slate-50/60 px-4 py-3">
-          <p className="mb-2 text-xs text-slate-500">Distance source: {emp.distanceSource}</p>
-          <table className="w-full min-w-[760px] text-sm">
+        <div className="overflow-x-auto border-t border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 sm:px-4">
+          <p className="mb-2 text-xs text-[var(--muted)]">Distance source: {emp.distanceSource}</p>
+          <table className="w-full min-w-[760px] text-xs sm:text-sm">
             <thead>
               <tr className="text-left text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">
                 <th className="py-2 pr-3 font-medium">#</th>
@@ -298,13 +290,13 @@ function EmployeeRow({
                 <th className="py-2 font-medium">Location</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200/70">
+            <tbody className="divide-y divide-[var(--border)]">
               {emp.visits.map((v) => (
-                <tr key={v.serialNo} className="align-top text-slate-700">
-                  <td className="py-2 pr-3 tabular-nums text-slate-400">{v.serialNo}</td>
+                <tr key={v.serialNo} className="align-top text-[var(--foreground)]">
+                  <td className="py-2 pr-3 tabular-nums text-[var(--muted)]">{v.serialNo}</td>
                   <td className="py-2 pr-3">
-                    <span className="font-medium text-slate-900">{v.customerName || "—"}</span>
-                    {v.customerMobile && <span className="block text-xs text-slate-500">{v.customerMobile}</span>}
+                    <span className="font-medium text-[var(--foreground)]">{v.customerName || "—"}</span>
+                    {v.customerMobile && <span className="block text-xs text-[var(--muted)]">{v.customerMobile}</span>}
                   </td>
                   <td className="py-2 pr-3">{v.type || "—"}</td>
                   <td className="py-2 pr-3 tabular-nums">{formatClock(v.startTime)}</td>
@@ -326,11 +318,20 @@ function EmployeeRow({
   );
 }
 
+function SummaryMetric({ label, value, title }: { label: string; value: string | number; title?: string }) {
+  return (
+    <div title={title} className="flex h-12 min-w-0 items-center gap-2 border-b border-r border-[var(--border)] px-3 text-xs sm:border-b-0 sm:px-4">
+      <span className="min-w-0 truncate text-[var(--muted)]">{label}</span>
+      <span className="ml-auto shrink-0 font-semibold tabular-nums text-[var(--foreground)]">{value}</span>
+    </div>
+  );
+}
+
 function Metric({ label, value }: { label: string; value: string }) {
   return (
-    <span className="min-w-20 text-right sm:text-left">
-      <span className="block text-sm font-semibold tabular-nums text-slate-900">{value}</span>
-      <span className="block text-[11px] uppercase tracking-wide text-slate-400">{label}</span>
+    <span className="min-w-0">
+      <span className="block text-sm font-semibold tabular-nums text-[var(--foreground)]">{value}</span>
+      <span className="block text-[11px] uppercase tracking-wide text-[var(--muted)]">{label}</span>
     </span>
   );
 }

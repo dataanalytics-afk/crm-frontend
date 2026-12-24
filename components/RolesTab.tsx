@@ -25,6 +25,7 @@ export default function RolesTab({
   const [draftPermissions, setDraftPermissions] = useState<string[]>(roles[0]?.permissions ?? []);
   const [saving, setSaving] = useState(false);
   const selectedRole = roles.find((role) => role.id === selectedRoleId) ?? roles[0];
+  const selectedPermissions = selectedRoleId ? draftPermissions : (selectedRole?.permissions ?? []);
 
   async function handleCreateRole(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -49,7 +50,7 @@ export default function RolesTab({
     setSaving(true);
     onError(null);
     try {
-      const role = await updateRolePermissions(selectedRole.id, draftPermissions);
+      const role = await updateRolePermissions(selectedRole.id, selectedPermissions);
       onRoleUpdated(role);
       onNotice(`Updated permissions for "${role.name}".`);
     } catch (error) {
@@ -60,10 +61,11 @@ export default function RolesTab({
   }
 
   function togglePermission(permission: string) {
-    setDraftPermissions((current) =>
-      current.includes(permission)
-        ? current.filter((value) => value !== permission)
-        : [...current, permission],
+    setSelectedRoleId(selectedRole?.id ?? "");
+    setDraftPermissions(
+      selectedPermissions.includes(permission)
+        ? selectedPermissions.filter((value) => value !== permission)
+        : [...selectedPermissions, permission],
     );
   }
 
@@ -120,14 +122,14 @@ export default function RolesTab({
 
       <Card title={selectedRole ? `${selectedRole.name} permissions` : "Select a role"}>
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] px-4 py-3">
-          <p className="text-sm text-[var(--muted)]">{selectedRole?.name === "admin" ? "Administrator permissions are protected" : `${draftPermissions.length} selected`}</p>
+          <p className="text-sm text-[var(--muted)]">{selectedRole?.name === "admin" ? "Administrator permissions are protected" : `${selectedPermissions.length} selected`}</p>
           <Button onClick={() => void handleSavePermissions()} variant="primary" disabled={saving || !selectedRole || selectedRole.name === "admin"}>
             {saving ? "Saving…" : "Save permissions"}
           </Button>
         </div>
         <div className="grid gap-2 p-4 sm:grid-cols-2">
           {permissions.map((permission) => {
-            const checked = draftPermissions.includes(permission.name);
+            const checked = selectedPermissions.includes(permission.name);
             return (
               <label
                 key={permission.id}

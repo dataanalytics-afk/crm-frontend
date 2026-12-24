@@ -14,6 +14,7 @@ function current(): Theme {
 export function applyTheme(theme: Theme) {
   const root = document.documentElement;
   root.classList.toggle("dark", theme === "dark");
+    root.dataset.theme = theme;
   root.style.colorScheme = theme;
   try { localStorage.setItem(KEY, theme); } catch { /* private mode */ }
   listeners.forEach((l) => l());
@@ -30,7 +31,7 @@ export function useTheme() {
 }
 
 /** Runs before paint so the page never flashes the wrong theme. */
-export const themeScript = `(function(){try{var t=localStorage.getItem("${KEY}");if(!t)t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";if(t==="dark")document.documentElement.classList.add("dark");document.documentElement.style.colorScheme=t}catch(e){}})()`;
+export const themeScript = `(function(){try{var t=localStorage.getItem("${KEY}");if(!t)t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";if(t==="dark")document.documentElement.classList.add("dark");document.documentElement.dataset.theme=t;document.documentElement.style.colorScheme=t}catch(e){}})()`;
 
 export function ThemeToggle({ className = "crm-icon-btn" }: { className?: string }) {
   const { theme, toggle } = useTheme();

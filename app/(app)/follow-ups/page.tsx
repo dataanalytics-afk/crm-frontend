@@ -27,8 +27,8 @@ export default function FollowUpsPage() {
     const d = (e: Enquiry) => followUpDelta(e.followUpAt)!;
     return [
       { id: "overdue", title: "Overdue", hint: "Missed follow-ups — call these first", tone: "#f43f5e", items: withDate.filter((e) => d(e) < 0) },
-      { id: "today", title: "Today", hint: "Planned for today", tone: "#f88828", items: withDate.filter((e) => d(e) === 0) },
-      { id: "untouched", title: "New, not contacted", hint: "Fresh enquiries without a follow-up date", tone: "#3b82f6", items: open.filter((e) => e.status === "new" && !e.followUpAt) },
+      { id: "today", title: "Today", hint: "Planned for today", tone: "#c4560b", items: withDate.filter((e) => d(e) === 0) },
+      { id: "untouched", title: "New, not contacted", hint: "Fresh enquiries without a follow-up date", tone: "#58728e", items: open.filter((e) => e.status === "new" && !e.followUpAt) },
       { id: "upcoming", title: "Upcoming", hint: "Next 14 days", tone: "#10b981", items: withDate.filter((e) => d(e) > 0 && d(e) <= 14) },
     ];
   }, [data]);

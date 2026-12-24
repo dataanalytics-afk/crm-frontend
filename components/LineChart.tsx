@@ -9,7 +9,7 @@ import { useId, useMemo, useState } from "react";
  * key — never by rank — so a series keeps its color between weeks.
  */
 
-export const SERIES_COLORS = ["#f88828", "#2a78d6", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6", "#e34948"];
+export const SERIES_COLORS = ["#f88828", "#a3470a", "#15803d", "#58728e", "#ba1a1a", "#8b652e", "#4c7880", "#9c4b42"];
 
 export type Series = { key: string; label: string; values: number[]; colorIndex: number };
 

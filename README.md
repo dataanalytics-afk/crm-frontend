@@ -1,78 +1,67 @@
 # Oltimo CRM
 
-Staff dashboard for field operations (replaces the Apps Script MIS dashboard).
-Talks to the Express API in the separate `../commerce/backend` repository. CRM employees sign in with an employee ID and password, not a web email account. Existing staff receive an ID starting with `legacy-` after web-owned database migration 0025; migration 0028 gives legacy CRM administrators shorter IDs such as `ADMIN-001`. See the backend README for the query to find your actual ID and for admin-account details. Run Git commands for the CRM from this `crm/` folder.
+Next.js staff dashboard for MIS, attendance, expenses and sales views. This is a **separate sibling project** from [commerce](../commerce/README.md); it calls the [commerce CRM API](../commerce/backend/README.md), not the storefront's web auth API. Run Git and npm commands from the correct project directory.
 
-## Setup
+## Local setup (PowerShell)
 
-1. Backend (`../commerce/backend`):
-   - add the Trackolap keys to `.env` (see `.env.example`: `TRACKOLAP_API_KEY`, `TRACKOLAP_CID`, …)
-   - add the CRM origin to `CORS_ORIGIN`, e.g. `http://localhost:3000,http://localhost:3001`
-   - run `npm run build` then `npm start`; startup applies pending migrations
-   - add the new permissions to roles: `npm run db:seed` (admins get all of them)
-   - optional: email via SMTP (`SMTP_*`, `MAIL_FROM` in `.env`)
-   - Google Sheets for Mittal Sales / Industrial Ajay: configure Google OAuth in the backend and connect once from CRM Settings. The local guide is `../commerce/backend/GOOGLE_SHEETS_OAUTH.md`.
-   - set `MIS_SCHEDULER_ENABLED=true` on exactly one running instance
-2. CRM: copy `.env.example` to `.env.local`, then `npm install` and `npm run dev` (port 3001).
+Use Node.js 20.9+ (active LTS recommended), npm and a running commerce backend with PostgreSQL. From `commerce/backend/`, install root, web and CRM service dependencies, set up both service `.env` files, run `npm run db:migrate`, then `npm run dev` for the combined API. See the [backend setup](../commerce/backend/README.md#install-and-run-powershell); web owns the shared migrations even if you deploy only CRM. Combined mode listens on port 5000 by default. The backend `CORS_ORIGIN` must include `http://localhost:3001`.
 
-CRM administrators can change their password under **My profile** (requires their current password). New CRM passwords must be at least 8 characters and include an uppercase letter, a lowercase letter, a number and a special character. The form shows each rule as it is met and checks that confirmation matches; employee creation uses the same rules. If an admin cannot sign in, use the backend's local `crm:admin:reset` command; never store a temporary password in the repository.
+Then, from this `crm/` directory:
 
-## Screens
+```powershell
+npm ci
+Copy-Item .env.example .env.local
+# Edit .env.local for your API host.
+npm run dev
+```
 
-| Screen            | What it does                                                                 |
-| ----------------- | ---------------------------------------------------------------------------- |
-| Daily dashboard   | Visits, km, ₹ per employee for a day; approve per employee or all            |
-| Weekly evaluation | 7-day leaderboard (score), km-per-day chart, highlights                      |
-| Attendance        | Per-day attendance; edited times/statuses survive syncs                       |
-| Expenses          | Month → week → day matrix; edit a cell, mark Leave, undo an edit             |
-| Reports           | Final Expense + weekly report as Excel; email them now                       |
-| Sync & jobs       | Run log, missing days, re-sync a date, load history from Trackolap           |
-| Sales performance | Visits vs target, new customers, conversion, missed visits, inactive customers |
-| Customer visits   | Visit frequency per customer; active customers not visited in the period     |
-| Mittal sales      | Orders, payments, outstanding from the Mittal sheet (read-only)              |
-| Industrial Ajay   | Multi-tab viewer of the Industrial Ajay sheet with KPIs (read-only)          |
-| Settings          | Km rate, weekly off, schedule, auto-approve, targets, email switches/recipients |
+Open `http://localhost:3001`. Example `.env.local`:
 
-## Access
+```dotenv
+NEXT_PUBLIC_API_URL=http://localhost:5000
+```
 
-A user needs `mis:read` to open the CRM. Other actions: `attendance:update`,
-`expense:update`, `mis:approve` (approve days), `mis:sync` (syncs, history,
-send emails), `mis:settings` (Settings), `sales:read` (the four Sales pages).
-Employees & Roles requires `user:read`; creating employees with a unique employee ID requires `user:create`
-or the admin-only `role:manage` permission. Employees inherit permissions from their assigned role. `user:update` can reassign non-admin employees; only an administrator can grant or change admin roles, and `admin001` cannot be demoted. Role creation and permission editing remain admin-only; the built-in admin role is protected. A role change revokes the employee's refresh sessions, so they must sign in again for a new long-lived session.
+The client accepts a host URL, a `/api/v1` URL, or a `/api/v1/crm` URL and normalizes it to CRM endpoints. This value is public in browser bundles: never put a credential in it. Point it at the **CRM service port** when APIs are hosted separately; web-only cannot serve CRM endpoints. Keep `JWT_SECRET` and `DATABASE_URL` the same in both backend service configurations while the database is shared. The CRM app does not run migrations or host an API itself.
 
-## Schedule (IST, when the scheduler is enabled; hours editable in Settings)
+## Signing in and permissions
 
-| Default    | Job      | What it does                                                         |
-| ---------- | -------- | -------------------------------------------------------------------- |
-| 09:00–20:59 | hourly  | Today's attendance + expense from Trackolap (day still open)          |
-| 21:00      | close    | Closes today (absent → Leave), auto-approves if enabled              |
-| 08:00      | morning  | Re-closes yesterday, auto-approves, sends the daily MIS email         |
-| Mon 09:00  | weekly   | Emails last week's Final Expense + weekly report                      |
+Staff sign in with **employee ID + password**. Customer/web-admin email credentials are not CRM credentials; there is no public CRM registration. Migration 0025 assigned legacy staff IDs; later migrations can rename CRM admin IDs (including `ADMIN-001` or `admin001`). Do not assume an ID: see [admin ID lookup and safe reset](../commerce/backend/README.md#existing-staff-and-administrator-recovery). A backend administrator can reset an admin password from a trusted interactive terminal; the original password cannot be recovered. CRM administrators can change their own password in **My profile** using their current password, revoking refresh sessions. Passwords for new employees and admin password changes require at least eight characters with uppercase, lowercase, digit and special character.
 
-### What triggers the jobs
+The backend enforces role permissions: `mis:read` for MIS screens; `attendance:update`, `expense:update`, `mis:approve`, `mis:sync`, `mis:settings` for the corresponding edits, approvals, jobs/email and settings; `sales:read` for sales views. Employee and role management also requires user/role permissions (`user:read`, `user:create`, `user:update`, `role:manage` as applicable). Administrators control role creation and admin assignments; the built-in admin role is protected. A role change revokes refresh sessions. Hiding a screen in the UI is not authorization: the API enforces permissions.
 
-All times are India time (`MIS_TIMEZONE`), whatever the server's own timezone.
-A job runs once its hour has **passed** and its slot hasn't run yet, so a server
-that was asleep catches up when it wakes (close until midnight; morning until the
-close hour; weekly emails Monday or Tuesday).
+## Screens and data
 
-Two triggers, use either or both (a slot never runs twice):
+| Area | Purpose |
+| --- | --- |
+| Daily / Weekly | Per-day MIS totals, approvals and weekly evaluation |
+| Attendance / Expenses | Review synced attendance, edit allowed entries and expense cells |
+| Reports / Sync & jobs | Download reports, email them, inspect runs, re-sync and backfill days |
+| Sales performance / Customer visits | Visits, targets and customer activity |
+| Mittal sales / Industrial Ajay | Read-only Google Sheets data when connected |
+| Employees / Settings / My profile | Staff access, scheduling, providers and account details |
 
-1. **External cron (recommended on Render free):** set `CRON_SECRET` in the backend,
-   then something calls `POST /api/v1/mis/cron/tick` with header
-   `X-Cron-Secret: <CRON_SECRET>` every 15 minutes — e.g. the GitHub Actions
-   workflow in `.github/workflows/mis-cron.yml` (repo secrets `MIS_CRON_URL`,
-   `MIS_CRON_SECRET`) or cron-job.org. The call also wakes a sleeping server.
-2. **In-process timer:** `MIS_SCHEDULER_ENABLED=true` checks every 5 minutes while
-   the server is running.
+The routes also include enquiries, pipeline/follow-ups, biometric and Industrial Lalit screens; their usefulness depends on backend permissions and configured data sources. Trackolap requires `TRACKOLAP_API_KEY` and `TRACKOLAP_CID` on the **CRM backend** for MIS sync. Email needs configured SMTP or Brevo credentials and recipients in Settings. For Mittal/Industrial Sheets, configure Google OAuth on the CRM backend and connect from Settings; see [Google Sheets OAuth](../commerce/backend/GOOGLE_SHEETS_OAUTH.md). Optional integrations do not become functional simply by starting the UI.
 
-Each run is recorded under **Sync & jobs**; failed scheduled runs email the
-alert recipients. A slot runs once even across restarts or several instances.
-Values edited in the CRM are never overwritten by a sync.
+## MIS scheduler (historical operating notes)
 
-## History
+All schedules use `MIS_TIMEZONE` (default India time), irrespective of server timezone. Hours and switches are editable in Settings.
 
-Past days are loaded from Trackolap under **Sync & jobs → Load history**
-(up to 92 days per run, runs in the background). Trackolap keeps tasks back to
-mid-2024.
+| Default IST time | Job | Effect |
+| --- | --- | --- |
+| 09:00–20:59 hourly | Hourly | Sync today's Trackolap attendance and expenses |
+| 21:00 | Close | Close today (absent → Leave); optionally auto-approve |
+| 08:00 | Morning | Recheck yesterday, optionally auto-approve, send daily MIS email |
+| Monday 09:00 | Weekly | Email last week's Final Expense and weekly report |
+
+Run **one** in-process timer by setting `MIS_SCHEDULER_ENABLED=true` on one backend instance (ticks every five minutes), or configure an external cron calling `POST /api/v1/mis/cron/tick` with `X-Cron-Secret: <CRON_SECRET>` every ~15 minutes; both triggers may coexist because database claims prevent the same slot running twice. The [commerce workflow](../commerce/.github/workflows/mis-cron.yml) expects `MIS_CRON_URL` (full endpoint) and `MIS_CRON_SECRET` as GitHub Actions secrets and can wake a sleeping server. A late tick catches the close until midnight, morning until the close hour and weekly through Tuesday; hourly slots are **not** backfilled automatically. GitHub schedules and sleeping hosts can delay runs. Review **Sync & jobs** and alert recipients if reports fail. Manual CRM edits survive sync; **Sync & jobs → Load history** loads at most 92 days per run, subject to Trackolap retention. The [backend scheduler guide](../commerce/backend/README.md#mis-scheduling-and-external-services) covers HTTP error codes and setup.
+
+## Build, deployment and checks
+
+```powershell
+npm run lint
+npm run build
+```
+
+There is no CRM frontend test script in `package.json`. `npm run build` runs `next build` **and** `opennextjs-cloudflare build --skipNextBuild` to create `.open-next/` for Cloudflare Workers. `npm start` runs the Next server locally on port 3001; it is **not** the Cloudflare deployment command. The repository includes `wrangler.jsonc` and `open-next.config.ts`; if deploying as a Worker, configure the Cloudflare project and deploy the built worker with the appropriate Wrangler workflow. Set `NEXT_PUBLIC_API_URL` to the publicly reachable CRM backend URL before building, allow the deployed origin in backend `CORS_ORIGIN`, and run web-owned database migrations before deploying the CRM API. Protect provider secrets on the backend, not in `NEXT_PUBLIC_*` values.
+
+If login fails, check the employee ID, migrated staff records and CRM backend readiness (`/api/v1/ready`); do not use the web email login. If requests 404, check that the API URL points at the combined or CRM service rather than web-only. For missing reports, check Trackolap, scheduler triggers, email configuration and **Sync & jobs** before assuming the frontend is broken.
