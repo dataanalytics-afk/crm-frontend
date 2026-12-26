@@ -18,6 +18,7 @@ const NAV: { group: string; items: NavItem[] }[] = [
       { href: "/pipeline", label: "Pipeline", icon: "pipeline", permission: "sales:read", badge: "new" },
       { href: "/follow-ups", label: "Follow-ups", icon: "bell", permission: "sales:read", badge: "due" },
       { href: "/enquiries", label: "Enquiries inbox", icon: "inbox", permission: "sales:read" },
+      { href: "/customers", label: "Customers", icon: "users", permission: "customer:read" },
       { href: "/performance", label: "Sales performance", icon: "target", permission: "sales:read" },
       { href: "/customer-visits", label: "Customer visits", icon: "pin", permission: "sales:read" },
       { href: "/mittal", label: "Mittal sales", icon: "sheet", permission: "sales:read" },
@@ -58,7 +59,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const [lastPath, setLastPath] = useState(pathname);
   if (lastPath !== pathname) { setLastPath(pathname); if (menuOpen) setMenuOpen(false); }
 
-  const allowed = !loading && user !== null && can("mis:read");
+  const allowed = !loading && user !== null && (can("mis:read") || can("customer:read"));
   const sales = allowed && can("sales:read");
   const { data: inbox } = useApiData<Inbox>(sales ? "/enquiries" : null);
   const badges = useMemo(() => ({
@@ -67,8 +68,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   }), [inbox]);
 
   useEffect(() => {
-    if (!loading && (!user || !can("mis:read"))) router.replace("/login");
-  }, [loading, user, can, router]);
+    if (!loading && (!user || (!can("mis:read") && !can("customer:read")))) router.replace("/login");
+    else if (!loading && pathname === "/" && !can("mis:read") && can("customer:read")) router.replace("/customers");
+  }, [loading, user, can, router, pathname]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -80,7 +82,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   }, []);
 
   const closePalette = useCallback(() => setPaletteOpen(false), []);
-  const sections = useMemo(() => NAV.map((s) => ({ ...s, items: s.items.filter((i) => (!i.permission || can(i.permission)) && (i.href !== "/profile" || user?.role === "admin")) })).filter((s) => s.items.length), [can, user?.role]);
+  const sections = useMemo(() => NAV.map((s) => ({ ...s, items: s.items.filter((i) => (!i.permission || can(i.permission)) && (s.group !== "Field operations" || can("mis:read")) && (i.href !== "/profile" || user?.role === "admin") && (!["/settings", "/jobs"].includes(i.href) || can("mis:read"))) })).filter((s) => s.items.length), [can, user?.role]);
   const pages = useMemo(() => sections.flatMap((s) => s.items), [sections]);
 
   // Render the page hidden until the session is confirmed (Next validates every segment).
@@ -101,9 +103,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const initials = name.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
   const wide = sidebarExpanded;
     const mobileTabs = [
-      { href: "/", label: "Today", icon: "home" },
+      ...(can("mis:read") ? [{ href: "/", label: "Today", icon: "home" }] : [{ href: "/customers", label: "Customers", icon: "users" }]),
       ...(sales ? [{ href: "/pipeline", label: "Pipeline", icon: "pipeline" }, { href: "/follow-ups", label: "Follow-ups", icon: "bell" }] : []),
-      { href: "/attendance", label: "Attendance", icon: "calendar" },
+      ...(can("mis:read") ? [{ href: "/attendance", label: "Attendance", icon: "calendar" }] : []),
       ...(can("expense:update") || can("mis:approve") ? [{ href: "/expenses", label: "Expenses", icon: "wallet" }] : []),
     ].slice(0, 4);
 

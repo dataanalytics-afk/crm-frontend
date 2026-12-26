@@ -5,6 +5,12 @@ import { errorMessage } from "@/lib/api";
 import { createRole, updateRolePermissions, type PermissionItem, type RoleItem } from "@/lib/rbac";
 import { Button, Card } from "@/components/ui";
 
+const customerPermissions: Record<string, string> = {
+  "customer:read": "View clients",
+  "customer:create": "Add clients and import Sonia's parties",
+  "customer:update": "Edit client details",
+};
+
 export default function RolesTab({
   roles,
   permissions,
@@ -128,28 +134,19 @@ export default function RolesTab({
           </Button>
         </div>
         <div className="grid gap-2 p-4 sm:grid-cols-2">
-          {permissions.map((permission) => {
-            const checked = selectedPermissions.includes(permission.name);
-            return (
-              <label
-                key={permission.id}
-                className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-xs transition ${
-                  checked
-                    ? "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--foreground)]"
-                    : "border-[var(--border)] text-[var(--muted)] hover:bg-[var(--surface-2)]"
-                }`}
-              >
-                <input
-                  type="checkbox"
-                  checked={checked}
-                  disabled={selectedRole?.name === "admin"}
-                  onChange={() => togglePermission(permission.name)}
-                  className="h-4 w-4 shrink-0"
-                />
-                <span className="break-all font-mono">{permission.name}</span>
-              </label>
-            );
-          })}
+          {[
+            { title: "Client access", items: permissions.filter((permission) => permission.name in customerPermissions) },
+            { title: "Other permissions", items: permissions.filter((permission) => !(permission.name in customerPermissions)) },
+          ].map((group) => group.items.length > 0 && <div key={group.title} className="col-span-full grid gap-2 sm:grid-cols-2">
+            <h3 className="col-span-full mt-2 text-sm font-semibold">{group.title}</h3>
+            {group.items.map((permission) => {
+              const checked = selectedPermissions.includes(permission.name);
+              return <label key={permission.id} className={`flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-xs transition ${checked ? "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--foreground)]" : "border-[var(--border)] text-[var(--muted)] hover:bg-[var(--surface-2)]"}`}>
+                <input type="checkbox" checked={checked} disabled={selectedRole?.name === "admin"} onChange={() => togglePermission(permission.name)} className="h-4 w-4 shrink-0" />
+                <span>{customerPermissions[permission.name] ?? permission.name}{permission.name in customerPermissions && <span className="block font-mono text-[10px] opacity-70">{permission.name}</span>}</span>
+              </label>;
+            })}
+          </div>)}
           {permissions.length === 0 && (
             <p className="text-sm text-[var(--muted)]">No permissions are available.</p>
           )}

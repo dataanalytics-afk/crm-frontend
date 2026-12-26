@@ -16,7 +16,7 @@ export default function LoginPage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (!loading && user && can("mis:read")) router.replace("/");
+    if (!loading && user && (can("mis:read") || can("customer:read"))) router.replace(can("mis:read") ? "/" : "/customers");
   }, [loading, user, can, router]);
 
   async function onSubmit(e: FormEvent) {
@@ -32,7 +32,7 @@ export default function LoginPage() {
     }
   }
 
-  const noAccess = !loading && user && !can("mis:read");
+  const noAccess = !loading && user && !can("mis:read") && !can("customer:read");
 
   return (
     <main className="grid min-h-screen lg:grid-cols-[1.1fr_1fr]">
@@ -56,7 +56,7 @@ export default function LoginPage() {
           <div className="mt-6 space-y-4">
             <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
               {user.employeeCode} doesn&apos;t have CRM access. Ask an admin to give your role the
-              <code className="mx-1 font-mono">mis:read</code>permission.
+              <code className="mx-1 font-mono">mis:read</code>or <code className="mx-1 font-mono">customer:read</code> permission.
             </p>
             <button
               type="button"
