@@ -7,6 +7,7 @@ import { useApiData } from "@/lib/hooks";
 import type { Customer } from "@/lib/customers";
 import { Card, PageHeader, Skeleton } from "@/components/ui";
 import CustomerForm from "../CustomerForm";
+import CustomerCalls from "./CustomerCalls";
 
 export default function CustomerDetailsPage() {
   const { id } = useParams<{ id: string }>();
@@ -22,5 +23,6 @@ export default function CustomerDetailsPage() {
       ["Customer name", customer.customerName], ["Company name", customer.companyName], ["Address", customer.address],
       ["Contact number", customer.contactNumber], ["Another number", customer.anotherNumber], ["Email", customer.email], ["Converted by (employee UUID)", customer.convertedBy],
     ] as const).map(([label, value]) => <div key={label}><dt className="text-xs font-semibold text-[var(--muted)]">{label}</dt><dd className="break-words text-sm">{value || "—"}</dd></div>)}</dl>}</Card>}
+    {customer && <CustomerCalls key={customer.id} customerId={customer.id} />}
   </>;
 }

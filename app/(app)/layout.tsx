@@ -18,6 +18,7 @@ const NAV: { group: string; items: NavItem[] }[] = [
       { href: "/pipeline", label: "Pipeline", icon: "pipeline", permission: "sales:read", badge: "new" },
       { href: "/follow-ups", label: "Follow-ups", icon: "bell", permission: "sales:read", badge: "due" },
       { href: "/enquiries", label: "Enquiries inbox", icon: "inbox", permission: "sales:read" },
+      { href: "/customers/follow-ups", label: "Customer follow-ups", icon: "bell", permission: "customer:read" },
       { href: "/customers", label: "Customers", icon: "users", permission: "customer:read" },
       { href: "/performance", label: "Sales performance", icon: "target", permission: "sales:read" },
       { href: "/customer-visits", label: "Customer visits", icon: "pin", permission: "sales:read" },
@@ -97,7 +98,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     );
   }
 
-  const isActive = (href: string) => pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
+  const isActive = (href: string) => pathname === href || (href !== "/" && pathname.startsWith(`${href}/`) && !pages.some((page) => page.href !== href && page.href.startsWith(`${href}/`) && (pathname === page.href || pathname.startsWith(`${page.href}/`))));
   const current = pages.find((p) => isActive(p.href));
   const name = [user.firstName, user.lastName].filter(Boolean).join(" ") || user.employeeCode;
   const initials = name.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
