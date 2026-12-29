@@ -32,7 +32,7 @@ export default function EmployeesTab({ employees, assignableRoles, canAssignRole
     {employees.length === 0 ? <EmptyState title="No employees found" /> : <>
       <div className="divide-y divide-[var(--border)] md:hidden">
         {employees.map((employee) => <div key={employee.id} className="space-y-2 px-4 py-3 text-sm">
-          <div className="flex items-start justify-between gap-3"><strong>{employee.firstName} {employee.lastName ?? ""}</strong><span className="rounded bg-[var(--surface-2)] px-2 py-0.5 text-xs capitalize">{employee.role}</span></div>
+          <div className="flex items-start justify-between gap-3"><strong>{canManageDetails || employee.id === currentUserId ? <Link className="hover:text-[var(--brand)]" href={`/employees/${encodeURIComponent(employee.id)}`}>{employee.firstName} {employee.lastName ?? ""}</Link> : <>{employee.firstName} {employee.lastName ?? ""}</>}</strong><span className="rounded bg-[var(--surface-2)] px-2 py-0.5 text-xs capitalize">{employee.role}</span></div>
           <p className="font-mono text-xs text-[var(--muted)]">{employee.employeeCode} · {employee.phone}</p>
           {roleSelector(employee, "mobile")}{detailsLink(employee)}
         </div>)}
@@ -40,7 +40,7 @@ export default function EmployeesTab({ employees, assignableRoles, canAssignRole
       <table className="hidden w-full text-left text-sm md:table"><thead><tr className="text-xs uppercase tracking-wide text-[var(--muted)]">
         <th className="px-4 py-3">Name</th><th className="px-4 py-3">Employee ID</th><th className="px-4 py-3">Phone</th><th className="px-4 py-3">Role</th><th className="w-32 px-4 py-3 text-right">Details</th>
       </tr></thead><tbody className="divide-y divide-[var(--border)]">{employees.map((employee) => <tr key={employee.id}>
-        <td className="px-4 py-3 font-semibold">{employee.firstName} {employee.lastName ?? ""}</td>
+        <td className="px-4 py-3 font-semibold">{canManageDetails || employee.id === currentUserId ? <Link className="hover:text-[var(--brand)]" href={`/employees/${encodeURIComponent(employee.id)}`}>{employee.firstName} {employee.lastName ?? ""}</Link> : <>{employee.firstName} {employee.lastName ?? ""}</>}</td>
         <td className="px-4 py-3 font-mono text-[var(--muted)]">{employee.employeeCode}</td>
         <td className="px-4 py-3 text-[var(--muted)]">{employee.phone}</td>
         <td className="px-4 py-3">{roleSelector(employee, "desktop")}</td><td className="px-4 py-3 text-right">{detailsLink(employee)}</td>

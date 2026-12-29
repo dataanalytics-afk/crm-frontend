@@ -20,6 +20,7 @@ const NAV: { group: string; items: NavItem[] }[] = [
       { href: "/enquiries", label: "Enquiries inbox", icon: "inbox", permission: "sales:read" },
       { href: "/customers/follow-ups", label: "Customer follow-ups", icon: "bell", permission: "customer:read" },
       { href: "/customers", label: "Customers", icon: "users", permission: "customer:read" },
+      { href: "/crm-products", label: "CRM products", icon: "factory", permission: "crm_product:read" },
       { href: "/performance", label: "Sales performance", icon: "target", permission: "sales:read" },
       { href: "/customer-visits", label: "Customer visits", icon: "pin", permission: "sales:read" },
       { href: "/mittal", label: "Mittal sales", icon: "sheet", permission: "sales:read" },
@@ -60,7 +61,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const [lastPath, setLastPath] = useState(pathname);
   if (lastPath !== pathname) { setLastPath(pathname); if (menuOpen) setMenuOpen(false); }
 
-  const allowed = !loading && user !== null && (can("mis:read") || can("customer:read"));
+  const hasDashboard = user?.role?.toLowerCase() === "telecaller" || user?.role?.toLowerCase() === "hr";
+    const allowed = !loading && user !== null && (can("mis:read") || can("customer:read") || can("crm_product:read") || (hasDashboard && (can("sales:read") || can("user:read"))));
   const sales = allowed && can("sales:read");
   const { data: inbox } = useApiData<Inbox>(sales ? "/enquiries" : null);
   const badges = useMemo(() => ({
@@ -69,9 +71,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   }), [inbox]);
 
   useEffect(() => {
-    if (!loading && (!user || (!can("mis:read") && !can("customer:read")))) router.replace("/login");
-    else if (!loading && pathname === "/" && !can("mis:read") && can("customer:read")) router.replace("/customers");
-  }, [loading, user, can, router, pathname]);
+    if (!loading && (!user || (!can("mis:read") && !can("customer:read") && !can("crm_product:read") && !(hasDashboard && (can("sales:read") || can("user:read")))))) router.replace("/login");
+    else if (!loading && pathname === "/" && !can("mis:read") && !hasDashboard) router.replace(can("customer:read") ? "/customers" : "/crm-products");
+  }, [loading, user, can, router, pathname, hasDashboard]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -83,7 +85,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   }, []);
 
   const closePalette = useCallback(() => setPaletteOpen(false), []);
-  const sections = useMemo(() => NAV.map((s) => ({ ...s, items: s.items.filter((i) => (!i.permission || can(i.permission)) && (s.group !== "Field operations" || can("mis:read")) && (i.href !== "/profile" || user?.role === "admin") && (!["/settings", "/jobs"].includes(i.href) || can("mis:read"))) })).filter((s) => s.items.length), [can, user?.role]);
+  const sections = useMemo(() => NAV.map((s) => ({ ...s, group: s.group === "Field operations" && hasDashboard ? "Workspace" : s.group, items: s.items.filter((i) => (!i.permission || can(i.permission)) && (s.group !== "Field operations" || can("mis:read") || (i.href === "/" && hasDashboard)) && (i.href !== "/profile" || user?.role === "admin") && (!["/settings", "/jobs"].includes(i.href) || can("mis:read"))).map((i) => i.href === "/" && hasDashboard ? { ...i, label: "Dashboard" } : i) })).filter((s) => s.items.length), [can, user?.role, hasDashboard]);
   const pages = useMemo(() => sections.flatMap((s) => s.items), [sections]);
 
   // Render the page hidden until the session is confirmed (Next validates every segment).
@@ -104,7 +106,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const initials = name.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
   const wide = sidebarExpanded;
     const mobileTabs = [
-      ...(can("mis:read") ? [{ href: "/", label: "Today", icon: "home" }] : [{ href: "/customers", label: "Customers", icon: "users" }]),
+      ...(can("mis:read") || hasDashboard ? [{ href: "/", label: "Today", icon: "home" }] : can("customer:read") ? [{ href: "/customers", label: "Customers", icon: "users" }] : [{ href: "/crm-products", label: "Products", icon: "factory" }]),
       ...(sales ? [{ href: "/pipeline", label: "Pipeline", icon: "pipeline" }, { href: "/follow-ups", label: "Follow-ups", icon: "bell" }] : []),
       ...(can("mis:read") ? [{ href: "/attendance", label: "Attendance", icon: "calendar" }] : []),
       ...(can("expense:update") || can("mis:approve") ? [{ href: "/expenses", label: "Expenses", icon: "wallet" }] : []),
@@ -156,7 +158,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <header className="sticky top-0 z-40 flex h-12 items-center gap-2 border-b border-[var(--border)] bg-[var(--surface)] px-3 sm:px-5">
           <button type="button" className="crm-icon-btn lg:hidden" onClick={() => setMenuOpen(true)} aria-label="Open menu" aria-expanded={menuOpen}><Icon name="menu" /></button>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-bold sm:text-base">{current?.label ?? "Oltimo CRM"}</p>
+            <p className="truncate text-sm font-bold sm:text-base">{pathname === "/" && hasDashboard ? "Dashboard" : current?.label ?? "Oltimo CRM"}</p>
           </div>
           <button type="button" onClick={() => setPaletteOpen(true)} className="hidden h-8 w-64 items-center gap-2 rounded-md border border-[var(--border)] bg-[var(--surface-2)] px-2.5 text-xs text-[var(--muted)] transition-colors hover:border-[var(--brand)] md:flex">
             <Icon name="search" size={16} /><span className="flex-1 text-left">Search or jump to…</span><span className="crm-kbd">Ctrl K</span>

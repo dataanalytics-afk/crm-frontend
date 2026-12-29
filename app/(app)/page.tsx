@@ -7,13 +7,23 @@ import { useApiData, useToday } from "@/lib/hooks";
 import { dayLabel, formatClock, inr, km, shiftDay, type DailyReport, type EmployeeDay } from "@/lib/mis";
 import { useToast } from "@/lib/toast";
 import { Badge, Button, Card, DateField, EmptyState, PageHeader, Skeleton } from "@/components/ui";
+import { HrDashboard, TelecallerDashboard } from "./RoleDashboards";
 
 type Approvals = Record<string, { approvedAt: string; auto: boolean }>;
 type ApprovalStatus = { unapprovedDates: string[] };
 
 const nameKey = (n: string) => n.trim().toLowerCase().replace(/\s+/g, " ");
 
-export default function DailyDashboardPage() {
+export default function DashboardPage() {
+  const { user, loading } = useAuth();
+  if (loading || !user) return <Skeleton className="h-40" />;
+  if (user.role.toLowerCase() === "telecaller") return <TelecallerDashboard />;
+  if (user.role.toLowerCase() === "hr") return <HrDashboard />;
+
+  return <DailyDashboardPage />;
+}
+
+function DailyDashboardPage() {
   const today = useToday();
   const [picked, setPicked] = useState<string | null>(null);
   const date = picked ?? (today ? shiftDay(today, -1) : ""); // default: yesterday

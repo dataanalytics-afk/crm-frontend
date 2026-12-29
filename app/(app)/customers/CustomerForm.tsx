@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { ApiError, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useApiData } from "@/lib/hooks";
-import { createCustomer, updateCustomer, type Customer, type CustomerInput } from "@/lib/customers";
+import { createCustomer, updateCustomer, type CallAssignee, type Customer, type CustomerInput } from "@/lib/customers";
 import type { EmployeeItem } from "@/lib/rbac";
 import { Button, fieldClass } from "@/components/ui";
 
@@ -15,12 +15,15 @@ const empty: CustomerInput = { customerName: "", companyName: "", address: "", c
 
 export default function CustomerForm({ customer, onUpdated }: { customer?: Customer; onUpdated?: (customer: Customer) => void }) {
   const router = useRouter();
-  const { can } = useAuth();
+  const { can, user } = useAuth();
+  const isAdmin = user?.role === "admin";
+  const assignees = useApiData<CallAssignee[]>(isAdmin ? "/customers/assignees" : null);
   const users = useApiData<EmployeeItem[]>(can("user:read") ? "/users" : null);
   const [form, setForm] = useState<CustomerInput>(() => customer ? {
     customerName: customer.customerName, companyName: customer.companyName, address: customer.address,
     contactNumber: customer.contactNumber, anotherNumber: customer.anotherNumber, email: customer.email, convertedBy: customer.convertedBy,
   } : empty);
+  const [owner, setOwner] = useState(customer?.assignedTo ?? "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -38,6 +41,7 @@ export default function CustomerForm({ customer, onUpdated }: { customer?: Custo
       customerName: form.customerName.trim(), companyName: form.companyName.trim(), address: form.address.trim(),
       contactNumber: form.contactNumber.trim(), anotherNumber: form.anotherNumber?.trim() || null,
       email: form.email?.trim() || null, convertedBy: form.convertedBy?.trim() || null,
+      ...(isAdmin ? { assignedTo: owner || null } : {}),
     };
     const errors: Record<string, string> = {};
     for (const key of ["customerName", "companyName", "address", "contactNumber"] as const) {
@@ -80,6 +84,15 @@ export default function CustomerForm({ customer, onUpdated }: { customer?: Custo
       <textarea className={`${fieldClass} h-24 py-2`} maxLength={2000} required value={form.address} onChange={(e) => set("address", e.target.value)} aria-invalid={!!fieldErrors.address} />
       {fieldErrors.address && <span className="text-xs text-rose-600">{fieldErrors.address}</span>}
     </label>
+    {isAdmin && <label className="flex flex-col gap-1 text-sm font-medium">Customer owner
+      <select className={fieldClass} value={owner} onChange={(e) => setOwner(e.target.value)} disabled={assignees.loading || !!assignees.error} aria-invalid={!!fieldErrors.assignedTo}>
+        <option value="">{assignees.loading ? "Loading employees…" : "Unassigned"}</option>
+        {owner && !assignees.data?.some((person) => person.id === owner) && <option value={owner}>Former or unavailable employee</option>}
+        {assignees.data?.map((person) => <option key={person.id} value={person.id}>{person.firstName} {person.lastName ?? ""}</option>)}
+      </select>
+      {assignees.error && <span className="text-xs text-rose-600">Employee list unavailable: {assignees.error} <button type="button" className="underline" onClick={assignees.reload}>Retry</button></span>}
+      {fieldErrors.assignedTo && <span className="text-xs text-rose-600">{fieldErrors.assignedTo}</span>}
+    </label>}
     <label className="flex flex-col gap-1 text-sm font-medium">Converted by (optional)
       {can("user:read") && !users.error ? <select className={fieldClass} value={form.convertedBy ?? ""} onChange={(e) => set("convertedBy", e.target.value)} disabled={users.loading}>
         <option value="">{users.loading ? "Loading employees…" : "Not assigned"}</option>
