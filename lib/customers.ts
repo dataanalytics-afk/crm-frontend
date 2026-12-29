@@ -2,10 +2,11 @@ import { api } from "./api";
 
 export type Customer = {
   id: string;
-  customerName: string;
-  companyName: string;
-  address: string;
-  contactNumber: string;
+  customerName: string | null;
+  customerType: "normal" | "industry" | null;
+  companyName: string | null;
+  address: string | null;
+  contactNumber: string | null;
   anotherNumber: string | null;
   email: string | null;
   convertedBy: string | null;
@@ -14,7 +15,11 @@ export type Customer = {
   updatedAt: string;
 };
 
-export type CustomerInput = Pick<Customer, "customerName" | "companyName" | "address" | "contactNumber" | "anotherNumber" | "email" | "convertedBy"> & { assignedTo?: string | null };
+export type CustomerInput = Pick<Customer, "customerName" | "customerType" | "companyName" | "address" | "contactNumber" | "anotherNumber" | "email" | "convertedBy"> & { assignedTo?: string | null };
+
+export function customerDisplayName(customer: Customer): string {
+  return customer.customerName?.trim() || customer.companyName?.trim() || "Unnamed customer";
+}
 export type CustomerPage = { rows: Customer[]; nextCursor: string | null };
 export type CustomerCallInput = {
   outcome: "connected" | "no_answer" | "busy" | "switched_off" | "wrong_number" | "callback_requested";

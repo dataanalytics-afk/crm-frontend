@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { useApiData } from "@/lib/hooks";
-import { callLabels, customerFollowUpsPath, type CustomerFollowUpPage } from "@/lib/customers";
+import { callLabels, customerDisplayName, customerFollowUpsPath, type CustomerFollowUpPage } from "@/lib/customers";
 import { Button, Card, EmptyState, PageHeader, Skeleton } from "@/components/ui";
 
 type Group = "Overdue" | "Today" | "Upcoming";
@@ -31,7 +31,7 @@ export default function CustomerFollowUpsPage() {
       {!query.data?.rows.length && <Card><EmptyState title="No follow-ups" body="Scheduled customer actions will appear here." /></Card>}
       {(["Overdue", "Today", "Upcoming"] as const).map((group) => groups[group].length > 0 && <Card key={group} title={`${group} (${groups[group].length})`}>
         <ul className="divide-y divide-[var(--border)]">{groups[group].map(({ call, customer }) => <li key={call.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
-          <div><Link className="font-semibold text-[var(--brand)] hover:underline" href={`/customers/${encodeURIComponent(customer.id)}`}>{customer.customerName}</Link><p className="text-[var(--muted)]">{customer.companyName} · {callLabels[call.nextAction]} · {callLabels[call.outcome]}</p></div>
+          <div><Link className="font-semibold text-[var(--brand)] hover:underline" href={`/customers/${encodeURIComponent(customer.id)}`}>{customerDisplayName(customer)}</Link><p className="text-[var(--muted)]">{customer.companyName && customer.customerName ? `${customer.companyName} · ` : ""}{callLabels[call.nextAction]} · {callLabels[call.outcome]}</p></div>
           <time dateTime={call.followUpAt ?? undefined}>{call.followUpAt ? new Date(call.followUpAt).toLocaleString("en-IN") : "No due date"}</time>
         </li>)}</ul>
       </Card>)}

@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { useApiData } from "@/lib/hooks";
 import { followUpDelta, isOpen, type Inbox } from "@/lib/enquiries";
-import { callLabels, type CustomerFollowUpPage } from "@/lib/customers";
+import { callLabels, customerDisplayName, type CustomerFollowUpPage } from "@/lib/customers";
 import type { EmployeeItem } from "@/lib/rbac";
 import { Button, Card, EmptyState, PageHeader, Skeleton } from "@/components/ui";
 
@@ -44,7 +44,7 @@ export function TelecallerDashboard() {
       {can("crm_product:read") && <Shortcut href="/crm-products" label="CRM products" description="Browse products and variants" />}
     </div>
     {can("customer:read") && <Card title="My next customer follow-ups"><div className="p-4">
-      {followUps.loading ? <Skeleton className="h-24" /> : followUps.error ? <p className="text-sm text-rose-600">Could not load follow-ups. <button type="button" className="underline" onClick={followUps.reload}>Retry</button></p> : calls.length ? <ul className="divide-y divide-[var(--border)]">{[...due, ...upcoming].slice(0, 5).map(({ call, customer }) => <li key={call.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"><div><Link className="font-semibold text-[var(--brand)] hover:underline" href={`/customers/${encodeURIComponent(customer.id)}`}>{customer.customerName}</Link><p className="text-xs text-[var(--muted)]">{customer.companyName} · {callLabels[call.nextAction]}</p></div><time dateTime={call.followUpAt ?? undefined}>{call.followUpAt ? new Date(call.followUpAt).toLocaleString("en-IN") : "—"}</time></li>)}</ul> : <EmptyState title="No follow-ups assigned to you" />}
+      {followUps.loading ? <Skeleton className="h-24" /> : followUps.error ? <p className="text-sm text-rose-600">Could not load follow-ups. <button type="button" className="underline" onClick={followUps.reload}>Retry</button></p> : calls.length ? <ul className="divide-y divide-[var(--border)]">{[...due, ...upcoming].slice(0, 5).map(({ call, customer }) => <li key={call.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"><div><Link className="font-semibold text-[var(--brand)] hover:underline" href={`/customers/${encodeURIComponent(customer.id)}`}>{customerDisplayName(customer)}</Link><p className="text-xs text-[var(--muted)]">{customer.companyName && customer.customerName ? `${customer.companyName} · ` : ""}{callLabels[call.nextAction]}</p></div><time dateTime={call.followUpAt ?? undefined}>{call.followUpAt ? new Date(call.followUpAt).toLocaleString("en-IN") : "—"}</time></li>)}</ul> : <EmptyState title="No follow-ups assigned to you" />}
     </div></Card>}
   </>;
 }
