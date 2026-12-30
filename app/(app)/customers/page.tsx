@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { useApiData } from "@/lib/hooks";
 import { customerDisplayName, importSoniaCustomers, previewSoniaCustomers, type CustomerImportPreview, type CustomerPage } from "@/lib/customers";
@@ -10,6 +10,15 @@ import { Button, Card, EmptyState, PageHeader, Skeleton } from "@/components/ui"
 export default function CustomersPage() {
   const { can, loading: authLoading } = useAuth();
   const [cursors, setCursors] = useState<string[]>([""]);
+  const [searchInput, setSearchInput] = useState("");
+  const [search, setSearch] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setSearch(searchInput.trim());
+      setCursors([""]);
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
   const [preview, setPreview] = useState<CustomerImportPreview | null>(null);
   const [importBusy, setImportBusy] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
@@ -33,7 +42,7 @@ export default function CustomersPage() {
     finally { setImportBusy(false); }
   }
   const cursor = cursors[cursors.length - 1];
-  const query = useApiData<CustomerPage>(can("customer:read") ? `/customers?limit=50${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}` : null);
+  const query = useApiData<CustomerPage>(can("customer:read") ? `/customers?limit=50${search ? `&search=${encodeURIComponent(search)}` : ""}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}` : null);
   const unresolved = new Map<string, NonNullable<typeof preview>["tabs"][number]["unresolved"][number]>();
   for (const item of preview?.tabs.flatMap((tab) => tab.unresolved) ?? []) {
     const key = item.partyName.trim().toLocaleLowerCase();
@@ -60,9 +69,15 @@ export default function CustomersPage() {
         <div className="flex gap-2"><Button variant="primary" disabled={importBusy || !preview.records.length} onClick={() => void confirmImport()}>Import {preview.records.length} customers</Button><Button onClick={() => setPreview(null)} disabled={importBusy}>Close</Button></div>
       </div>
     </Card>}
+    <form role="search" className="mb-4 flex flex-wrap items-end gap-2" onSubmit={(event) => { event.preventDefault(); setSearch(searchInput.trim()); setCursors([""]); }}>
+      <label className="flex-1 text-sm font-medium" htmlFor="customer-search">Search customers or companies
+        <input id="customer-search" type="search" value={searchInput} onChange={(event) => setSearchInput(event.target.value)} placeholder="Customer or company name" className="mt-1 block w-full rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-[var(--foreground)]" />
+      </label>
+      <Button type="submit">Search</Button>
+    </form>
     {query.error && <p role="alert" className="mb-4 text-sm text-rose-600">{query.error} <button type="button" className="underline" onClick={query.reload}>Retry</button></p>}
     {query.loading ? <Skeleton className="h-72" /> : !query.error && <Card title="Customer records">
-      {query.data?.rows.length ? <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="bg-[var(--surface-2)] text-[var(--muted)]"><tr><th className="px-4 py-3">Customer</th><th className="px-4 py-3">Type</th><th className="px-4 py-3">Company</th><th className="px-4 py-3">Contact</th><th className="px-4 py-3">Created</th></tr></thead><tbody className="divide-y divide-[var(--border)]">{query.data.rows.map((customer) => <tr key={customer.id} className="group relative hover:bg-[var(--surface-2)] focus-within:bg-[var(--surface-2)]"><td className="px-4 py-3"><Link className="font-semibold text-[var(--brand)] group-hover:underline after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-[var(--brand)]" href={`/customers/${encodeURIComponent(customer.id)}`}>{customerDisplayName(customer)}</Link></td><td className="px-4 py-3">{customer.customerType === "normal" ? "Normal" : customer.customerType === "industry" ? "Industry" : "Unclassified"}</td><td className="px-4 py-3">{customer.companyName || "—"}</td><td className="px-4 py-3">{customer.contactNumber || "—"}</td><td className="px-4 py-3">{new Date(customer.createdAt).toLocaleDateString("en-IN")}</td></tr>)}</tbody></table></div> : <EmptyState title="No customers yet" body="Customer records will appear here." />}
+      {query.data?.rows.length ? <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="bg-[var(--surface-2)] text-[var(--muted)]"><tr><th className="px-4 py-3">Customer</th><th className="px-4 py-3">Type</th><th className="px-4 py-3">Company</th><th className="px-4 py-3">Contact</th><th className="px-4 py-3">Created</th></tr></thead><tbody className="divide-y divide-[var(--border)]">{query.data.rows.map((customer) => <tr key={customer.id} className="group relative hover:bg-[var(--surface-2)] focus-within:bg-[var(--surface-2)]"><td className="px-4 py-3"><Link className="font-semibold text-[var(--brand)] group-hover:underline after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-[var(--brand)]" href={`/customers/${encodeURIComponent(customer.id)}`}>{customerDisplayName(customer)}</Link></td><td className="px-4 py-3">{customer.customerType === "normal" ? "Normal" : customer.customerType === "industry" ? "Industry" : "Unclassified"}</td><td className="px-4 py-3">{customer.companyName || "—"}</td><td className="px-4 py-3">{customer.contactNumber || "—"}</td><td className="px-4 py-3">{new Date(customer.createdAt).toLocaleDateString("en-IN")}</td></tr>)}</tbody></table></div> : <EmptyState title={search ? "No matching customers" : "No customers yet"} body={search ? "Try a different customer or company name." : "Customer records will appear here."} />}
     </Card>}
     <div className="mt-4 flex items-center gap-3 text-sm">
       <Button disabled={cursors.length === 1 || query.loading} onClick={() => setCursors((current) => current.slice(0, -1))}>Previous</Button>
